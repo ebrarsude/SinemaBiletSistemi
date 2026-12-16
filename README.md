@@ -6,7 +6,7 @@ Sinema salonları için film, seans, salon ve koltuk yönetimi yapan; bilet sat�
 |---|---|
 | **Ders** | Nesne Tabanlı Programlama (2. Sınıf) — Dönem Projesi |
 | **Proje türü** | Bireysel |
-| **Geliştiren** | Ebrar Suda Yıldırım — 250541104 |
+| **Geliştiren** | Ebrar Sude Yıldırım — 250541104 |
 | **Durum** | 🚧 Geliştirme aşamasında |
 
 ---
