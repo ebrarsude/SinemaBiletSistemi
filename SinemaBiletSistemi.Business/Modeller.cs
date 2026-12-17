@@ -30,6 +30,7 @@ namespace SinemaBiletSistemi.Business
         public int SalonId { get; set; }
         public string SalonAdi { get; set; } = "";
         public string SalonTipiAdi { get; set; } = "";
+        public SalonTipi SalonTipi { get; set; }
         public DateTime Baslangic { get; set; }
         public DateTime Bitis { get; set; }
         public decimal Fiyat { get; set; }
@@ -42,6 +43,7 @@ namespace SinemaBiletSistemi.Business
         public int DolulukYuzde => Kapasite == 0 ? 0 : (int)Math.Round(100.0 * Satilan / Kapasite);
         public string DolulukMetni => $"{Satilan} / {Kapasite}";
         public bool GectiMi => Baslangic < DateTime.Now;
+        public bool SatisAcik => DateTime.Now <= Baslangic.AddMinutes(Servisler.BiletServisi.SatisKapanisDakika);
         public string Ozet => $"{FilmAdi}  •  {SalonAdi}  •  {Baslangic:dd MMMM dddd HH:mm}";
     }
 

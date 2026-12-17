@@ -95,6 +95,7 @@ namespace SinemaBiletSistemi.Business.Servisler
                     SalonId = s.SalonId,
                     SalonAdi = s.Salon?.Ad ?? "",
                     SalonTipiAdi = s.Salon?.TipAdi ?? "",
+                    SalonTipi = s.Salon?.Tip ?? SalonTipi.Standart,
                     Baslangic = s.BaslangicZamani,
                     Bitis = BitisHesapla(s.BaslangicZamani, s.Film?.SureDakika ?? 0),
                     Fiyat = s.Fiyat,
