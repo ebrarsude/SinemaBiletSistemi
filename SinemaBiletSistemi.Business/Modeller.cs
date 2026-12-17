@@ -1,0 +1,153 @@
+using SinemaBiletSistemi.Entities;
+
+namespace SinemaBiletSistemi.Business
+{
+    // Bu dosyadaki sınıflar ekranlarda (tablolarda) gösterilecek hazır veri satırlarıdır.
+    // Veritabanı tablolarına değil, ekrana özel olarak birleştirilmiş bilgilere karşılık gelirler.
+
+    public class SalonSatiri
+    {
+        public int Id { get; set; }
+        public string Ad { get; set; } = "";
+        public SalonTipi Tip { get; set; }
+        public string TipAdi => Tip.Metin();
+        public int SiraSayisi { get; set; }
+        public int SiraBasinaKoltuk { get; set; }
+        public int Kapasite { get; set; }
+        public int VipKoltuk { get; set; }
+        public int EngelliKoltuk { get; set; }
+        public int GelecekSeansSayisi { get; set; }
+    }
+
+    public class SeansSatiri
+    {
+        public int Id { get; set; }
+        public int FilmId { get; set; }
+        public string FilmAdi { get; set; } = "";
+        public string FilmTuruAdi { get; set; } = "";
+        public string YasSiniriAdi { get; set; } = "";
+        public int SureDakika { get; set; }
+        public int SalonId { get; set; }
+        public string SalonAdi { get; set; } = "";
+        public string SalonTipiAdi { get; set; } = "";
+        public DateTime Baslangic { get; set; }
+        public DateTime Bitis { get; set; }
+        public decimal Fiyat { get; set; }
+        public int Kapasite { get; set; }
+        public int Satilan { get; set; }
+
+        public DateTime Tarih => Baslangic.Date;
+        public string Saat => $"{Baslangic:HH:mm} – {Bitis:HH:mm}";
+        public int Bos => Kapasite - Satilan;
+        public int DolulukYuzde => Kapasite == 0 ? 0 : (int)Math.Round(100.0 * Satilan / Kapasite);
+        public string DolulukMetni => $"{Satilan} / {Kapasite}";
+        public bool GectiMi => Baslangic < DateTime.Now;
+        public string Ozet => $"{FilmAdi}  •  {SalonAdi}  •  {Baslangic:dd MMMM dddd HH:mm}";
+    }
+
+    public class KoltukDurum
+    {
+        public int KoltukId { get; set; }
+        public string SiraHarfi { get; set; } = "";
+        public int Numara { get; set; }
+        public KoltukTipi Tip { get; set; }
+        public bool Dolu { get; set; }
+        public int? BiletId { get; set; }
+        public string? BiletKodu { get; set; }
+        public string? MusteriAdi { get; set; }
+        public string? BiletTuruAdi { get; set; }
+        public decimal? OdenenTutar { get; set; }
+        public string Kod => $"{SiraHarfi}{Numara}";
+    }
+
+    public class MusteriSatiri
+    {
+        public int Id { get; set; }
+        public string Ad { get; set; } = "";
+        public string Soyad { get; set; } = "";
+        public string AdSoyad => $"{Ad} {Soyad}";
+        public string Telefon { get; set; } = "";
+        public string? Eposta { get; set; }
+        public DateTime? DogumTarihi { get; set; }
+        public int? Yas { get; set; }
+        public int BiletSayisi { get; set; }
+        public decimal ToplamHarcama { get; set; }
+        public DateTime? SonBiletTarihi { get; set; }
+        public DateTime KayitTarihi { get; set; }
+        public string Gorunum => $"{AdSoyad}  ({Telefon})";
+    }
+
+    public class BiletSatiri
+    {
+        public int Id { get; set; }
+        public string BiletKodu { get; set; } = "";
+        public string FilmAdi { get; set; } = "";
+        public string SalonAdi { get; set; } = "";
+        public DateTime SeansZamani { get; set; }
+        public string KoltukKodu { get; set; } = "";
+        public string TurAdi { get; set; } = "";
+        public decimal OdenenTutar { get; set; }
+        public DateTime SatisTarihi { get; set; }
+        public string MusteriAdi { get; set; } = "";
+    }
+
+    public class SatisSonucu
+    {
+        public string FilmAdi { get; set; } = "";
+        public string SalonAdi { get; set; } = "";
+        public DateTime SeansZamani { get; set; }
+        public string MusteriAdi { get; set; } = "";
+        public string BiletTuruAdi { get; set; } = "";
+        public List<BiletSatiri> Biletler { get; set; } = new();
+        public decimal Toplam => Biletler.Sum(b => b.OdenenTutar);
+    }
+
+    // ---------------------- Rapor modelleri ----------------------
+
+    public class OzetBilgi
+    {
+        public int BugunkuSeans { get; set; }
+        public int BugunSatilanBilet { get; set; }
+        public decimal BugunkuCiro { get; set; }
+        public int VizyondakiFilm { get; set; }
+        public int MusteriSayisi { get; set; }
+        public int BugunkuDolulukYuzde { get; set; }
+        public decimal Son7GunCiro { get; set; }
+    }
+
+    public class GunlukSatis
+    {
+        public DateTime Tarih { get; set; }
+        public string Gun => Tarih.ToString("dd MMM ddd");
+        public int BiletSayisi { get; set; }
+        public decimal Ciro { get; set; }
+    }
+
+    public class FilmGeliri
+    {
+        public string FilmAdi { get; set; } = "";
+        public string TurAdi { get; set; } = "";
+        public int SeansSayisi { get; set; }
+        public int BiletSayisi { get; set; }
+        public decimal Ciro { get; set; }
+        public int OrtalamaDolulukYuzde { get; set; }
+    }
+
+    public class SalonDolulugu
+    {
+        public string SalonAdi { get; set; } = "";
+        public string TipAdi { get; set; } = "";
+        public int SeansSayisi { get; set; }
+        public int ToplamKapasite { get; set; }
+        public int SatilanBilet { get; set; }
+        public decimal Ciro { get; set; }
+        public int DolulukYuzde => ToplamKapasite == 0 ? 0 : (int)Math.Round(100.0 * SatilanBilet / ToplamKapasite);
+    }
+
+    public class BiletTuruDagilimi
+    {
+        public string TurAdi { get; set; } = "";
+        public int BiletSayisi { get; set; }
+        public decimal Ciro { get; set; }
+    }
+}
