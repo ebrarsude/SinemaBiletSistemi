@@ -112,8 +112,17 @@ namespace SinemaBiletSistemi.UI.Modules
             lkMusteri.Properties.SearchMode = SearchMode.AutoFilter;
             lkMusteri.Properties.AllowNullInput = DefaultBoolean.True;
 
-            var misafirButonu = sepetDuzeni.Satir("", new SimpleButton { Text = "Misafir olarak sat (müşteriyi temizle)" }, 26);
+            var musteriButonlari = sepetDuzeni.Satir("", new TableLayoutPanel { ColumnCount = 2, BackColor = Color.Transparent }, 28);
+            musteriButonlari.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
+            musteriButonlari.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
+            var yeniMusteriButonu = new SimpleButton { Text = "Yeni müşteri", Dock = DockStyle.Fill, Margin = new Padding(0, 0, 4, 0) };
+            yeniMusteriButonu.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.Ekle);
+            yeniMusteriButonu.ImageOptions.SvgImageSize = new Size(14, 14);
+            yeniMusteriButonu.Click += (_, _) => GuvenliCalistir(YeniMusteri);
+            var misafirButonu = new SimpleButton { Text = "Misafir", Dock = DockStyle.Fill, Margin = new Padding(4, 0, 0, 0) };
             misafirButonu.Click += (_, _) => lkMusteri.EditValue = null;
+            musteriButonlari.Controls.Add(yeniMusteriButonu, 0, 0);
+            musteriButonlari.Controls.Add(misafirButonu, 1, 0);
 
             lblToplam = sepetDuzeni.Satir("", new LabelControl { AutoSizeMode = LabelAutoSizeMode.None }, 44);
             lblToplam.Appearance.Font = new Font("Segoe UI Semibold", 16f);
@@ -253,6 +262,15 @@ namespace SinemaBiletSistemi.UI.Modules
 
             lkMusteri.EditValue = null;
             Yenile();
+        }
+
+        private void YeniMusteri()
+        {
+            using var form = new Forms.MusteriDuzenleForm();
+            if (form.ShowDialog(FindForm()) != DialogResult.OK) return;
+
+            lkMusteri.Properties.DataSource = musteriServisi.Listele();
+            lkMusteri.EditValue = form.KaydedilenId;
         }
 
         private void DoluKoltukIslemi(KoltukDurum koltuk)

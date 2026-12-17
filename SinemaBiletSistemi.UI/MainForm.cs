@@ -192,6 +192,7 @@ namespace SinemaBiletSistemi.UI
             "Salonlar ve Koltuklar" => new SalonlarModulu(),
             "Seanslar" => new SeanslarModulu(),
             "Bilet Satışı" => new BiletSatisModulu(),
+            "Müşteriler" => new MusterilerModulu(),
             _ => new YapimAsamasindaControl(modul.Baslik, modul.AdimNo)
         };
 
