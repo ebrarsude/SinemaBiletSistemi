@@ -152,4 +152,23 @@ namespace SinemaBiletSistemi.Business
         public int BiletSayisi { get; set; }
         public decimal Ciro { get; set; }
     }
+
+    public class KullaniciSatiri
+    {
+        public int Id { get; set; }
+        public string KullaniciAdi { get; set; } = "";
+        public string AdSoyad { get; set; } = "";
+        public KullaniciRolu Rol { get; set; }
+        public bool Aktif { get; set; }
+        public bool Kilitli { get; set; }
+        public DateTime? SonGirisTarihi { get; set; }
+        public DateTime KayitTarihi { get; set; }
+
+        /// <summary>Bu satır şu an giriş yapmış kullanıcıya mı ait?</summary>
+        public bool BenMiyim { get; set; }
+
+        public string RolAdi => Rol.Metin();
+        public string Durum => !Aktif ? "Pasif" : Kilitli ? "Kilitli" : "Aktif";
+        public string Gosterim => BenMiyim ? $"{AdSoyad}  (siz)" : AdSoyad;
+    }
 }

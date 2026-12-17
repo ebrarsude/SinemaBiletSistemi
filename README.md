@@ -26,6 +26,22 @@ Uygulama bir sinema işletmesinin günlük ihtiyaçlarını karşılar:
 
 ## ✨ Özellikler
 
+### 🔐 Giriş Ekranı ve Yetkilendirme
+- Uygulama sinema temalı bir **giriş ekranı** ile açılır (kullanıcı adı + şifre)
+- Şifreler veritabanında açık metin olarak değil, **tuzlu PBKDF2-SHA256 özeti** olarak saklanır
+- **5 hatalı denemede hesap 5 dakika kilitlenir**; kalan deneme hakkı gösterilir
+- Şifreyi göster/gizle, Caps Lock uyarısı, "beni hatırla" (yalnızca kullanıcı adı saklanır), hatalı girişte pencere sallanır
+- **Rol bazlı yetki:** *Yönetici* tüm ekranları kullanır; *Gişe Görevlisi* yalnızca Ana Sayfa, Bilet Satışı, Müşteriler ve Yapay Zekâ Asistanı'nı görür
+- Ribbon'dan **Şifre Değiştir** ve **Çıkış Yap** (giriş ekranına döner); girişte hoş geldin bildirimi ve son giriş zamanı
+- **Kullanıcılar** ekranı (yönetici): kullanıcı ekleme/düzenleme, aktif/pasif yapma, kilit açma. Sistemde her zaman en az bir aktif yönetici kalır
+
+| Kullanıcı adı | Şifre | Rol |
+|---|---|---|
+| `admin` | `admin123` | Yönetici |
+| `gise` | `gise123` | Gişe Görevlisi |
+
+> İlk açılışta bu iki deneme hesabı otomatik oluşturulur. Giriş ekranının altındaki bağlantılara tıklayarak alanları otomatik doldurabilirsiniz.
+
 ### 🏠 Ana Sayfa (gösterge paneli)
 - Günün özet kartları: seans sayısı, satılan bilet, ciro, doluluk, vizyondaki film, müşteri sayısı
 - Son 7 günün ciro grafiği ve bilet türü dağılımı
@@ -105,23 +121,25 @@ Uygulama bir sinema işletmesinin günlük ihtiyaçlarını karşılar:
 SinemaBiletSistemi/
 ├── SinemaBiletSistemi.Entities/      # Varlık katmanı
 │   ├── BaseEntity.cs                 #   ortak ata sınıf (Id, OlusturmaTarihi)
-│   ├── Film, Salon, Koltuk, Seans, Musteri, Bilet
-│   ├── Enumlar.cs                    #   FilmTuru, YasSiniri, SalonTipi, KoltukTipi, BiletTuru
+│   ├── Film, Salon, Koltuk, Seans, Musteri, Bilet, Kullanici
+│   ├── Enumlar.cs                    #   FilmTuru, YasSiniri, SalonTipi, KoltukTipi, BiletTuru, KullaniciRolu
 │   └── KoltukPlaniUretici.cs         #   salon koltuk planı üretimi
 ├── SinemaBiletSistemi.DataAccess/    # Veri erişim katmanı
 │   ├── SinemaDbContext.cs            #   EF Core: tablolar, ilişkiler, benzersiz indeksler
 │   └── Repositories/                 #   IRepository<T>, GenericRepository<T>, UnitOfWork
 ├── SinemaBiletSistemi.Business/      # İş mantığı katmanı
-│   ├── Servisler/                    #   Film, Salon, Seans, Bilet, Musteri, Rapor servisleri
+│   ├── Servisler/                    #   Film, Salon, Seans, Bilet, Musteri, Rapor, Kullanici servisleri
+│   ├── Guvenlik/                     #   şifre özetleme (PBKDF2), oturum ve rol yetkileri
 │   ├── BiletTipleri.cs               #   soyut BiletTipi + Tam/Öğrenci/Çocuk/Engelli
 │   ├── YapayZeka/                    #   IOneriServisi, Gemini ve kural tabanlı motorlar
 │   ├── DogrulamaHatasi.cs            #   özel istisna sınıfı
 │   └── OrnekVeriOlusturucu.cs        #   ilk açılış örnek verileri
 └── SinemaBiletSistemi.UI/            # Arayüz katmanı (DevExpress)
     ├── MainForm.cs                   #   Ribbon + gezinme menüsü + durum çubuğu
+    ├── Forms/GirisFormu.cs           #   giriş ekranı
     ├── Modules/                      #   her modülün ekranı (ModulTemel'den türer)
     ├── Forms/                        #   ekleme/düzenleme pencereleri (DuzenlemeFormuTemel'den türer)
-    ├── Controls/                     #   KoltukHaritasiControl, KpiKarti (özel çizim kontrolleri)
+    ├── Controls/                     #   KoltukHaritasiControl, KpiKarti, GirisAfisi (özel çizim kontrolleri)
     └── Helpers/                      #   grid, grafik, mesaj yardımcıları
 ```
 
@@ -139,6 +157,7 @@ Bağımlılık yönü: **UI → Business → DataAccess → Entities**. Arayüz 
 | `Seanslar` | Film + salon + başlangıç zamanı + fiyat |
 | `Musteriler` | Müşteri bilgileri |
 | `Biletler` | Seans + koltuk + müşteri + bilet türü + ödenen tutar + bilet kodu |
+| `Kullanicilar` | Personel hesapları: kullanıcı adı, rol, şifre özeti + tuzu, aktiflik, son giriş, kilit bilgisi |
 
 **İlişkiler ve kısıtlar:**
 - Salon **1–N** Koltuk (salon silinince koltukları da silinir)
@@ -146,7 +165,8 @@ Bağımlılık yönü: **UI → Business → DataAccess → Entities**. Arayüz 
 - Seans **1–N** Bilet, Koltuk **1–N** Bilet
 - Müşteri **1–N** Bilet (müşteri silinirse bilet "misafir" satış olarak kalır)
 - `Biletler (SeansId, KoltukId)` **benzersiz indeks** → bir seansta bir koltuk yalnızca bir kez satılabilir
-- `Koltuklar (SalonId, SiraHarfi, Numara)`, `Salonlar (Ad)`, `Musteriler (Telefon)` benzersiz
+- `Koltuklar (SalonId, SiraHarfi, Numara)`, `Salonlar (Ad)`, `Musteriler (Telefon)`, `Kullanicilar (KullaniciAdi)` benzersiz
+- Programın yeni sürümünde eklenen tablolar, eski veritabanında yoksa veriler silinmeden otomatik eklenir
 
 ---
 
@@ -169,6 +189,7 @@ Bağımlılık yönü: **UI → Business → DataAccess → Entities**. Arayüz 
 2. **Çözümü açın:** `SinemaBiletSistemi.sln` dosyasını Visual Studio 2026 ile açın.
 
 3. **Çalıştırın:** `SinemaBiletSistemi.UI` başlangıç projesi olarak seçiliyken **F5**'e basın.
+   Giriş ekranında `admin` / `admin123` ile giriş yapın.
    İlk çalıştırmada `sinema.db` veritabanı tablolarıyla birlikte otomatik oluşturulur ve örnek verilerle (12 film, 4 salon, 2 haftalık seans, 15 müşteri, satılmış biletler) doldurulur.
 
 4. *(İsteğe bağlı)* **Gemini yapay zekâsını etkinleştirin:**
@@ -187,8 +208,8 @@ Bağımlılık yönü: **UI → Business → DataAccess → Entities**. Arayüz 
 | Kavram | Projede kullanıldığı yer |
 |---|---|
 | **Sınıflar ve nesneler** | `Film`, `Salon`, `Koltuk`, `Seans`, `Bilet`, `Musteri` varlık sınıfları; her ekran ve servis bir sınıftır |
-| **Kapsülleme** | İş kuralları servislerde gizlidir (ör. `SeansServisi.CakismaKontrolu` private); `KoltukHaritasiControl` seçimi dışarıya yalnızca okunabilir koleksiyon olarak verir |
-| **Kalıtım** | `BaseEntity` → tüm varlıklar; `ModulTemel` → 8 modül ekranı; `DuzenlemeFormuTemel` → 4 düzenleme penceresi; `DogrulamaHatasi : Exception` |
+| **Kapsülleme** | İş kuralları servislerde gizlidir (ör. `SeansServisi.CakismaKontrolu` private); `KoltukHaritasiControl` seçimi dışarıya yalnızca okunabilir koleksiyon olarak verir; şifre özeti ve tuzu yalnızca `KullaniciServisi` içinde üretilir, `Oturum` bilgisi dışarıdan değiştirilemez (`private set`) |
+| **Kalıtım** | `BaseEntity` → tüm varlıklar; `ModulTemel` → 9 modül ekranı; `DuzenlemeFormuTemel` → 6 düzenleme penceresi; `DogrulamaHatasi : Exception` |
 | **Çok biçimlilik** | Soyut `BiletTipi` sınıfı; `TamBilet`, `OgrenciBileti`, `CocukBileti`, `EngelliBileti` kendi indirimini ve kuralını (`override`) uygular. `IOneriServisi`'nin iki farklı uygulaması (Gemini / kural tabanlı) aynı ekrandan kullanılır |
 | **Soyut sınıf / Arayüz** | `BiletTipi`, `ModulTemel`, `DuzenlemeFormuTemel` (abstract); `IRepository<T>`, `IOneriServisi` (interface) |
 | **Generic yapılar** | `IRepository<T>`, `GenericRepository<T>`, `Secenek<T>`, `GridYardimcisi.SeciliSatir<T>()` |
@@ -229,7 +250,8 @@ Bağımlılık yönü: **UI → Business → DataAccess → Entities**. Arayüz 
 | Visual Studio & C# ile Windows Forms uygulaması | ✅ |
 | DevExpress arayüz bileşenleri | ✅ |
 | Access dışında bir veritabanı (SQLite) | ✅ |
-| Birden fazla ilişkili tablo (6 tablo) | ✅ |
+| Birden fazla ilişkili tablo (7 tablo) | ✅ |
+| Kullanıcı girişi ve rol bazlı yetkilendirme | ✅ |
 | CRUD işlemleri (ekle / listele / güncelle / sil) | ✅ |
 | Girdi doğrulama ve anlamlı hata mesajları | ✅ |
 | OOP kavramları ve katmanlı yapı | ✅ |

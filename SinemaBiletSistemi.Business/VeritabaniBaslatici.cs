@@ -1,3 +1,5 @@
+using Microsoft.EntityFrameworkCore;
+using SinemaBiletSistemi.Business.Servisler;
 using SinemaBiletSistemi.DataAccess;
 
 namespace SinemaBiletSistemi.Business
@@ -18,9 +20,49 @@ namespace SinemaBiletSistemi.Business
 
             using var db = new SinemaDbContext();
             db.Database.EnsureCreated();
+            EksikTablolariOlustur(db);
             OrnekVeriOlusturucu.Olustur(db);
+            KullaniciServisi.VarsayilanKullanicilariOlustur(db);
 
             VeritabaniYolu = SinemaDbContext.BaglantiDizesi.Replace("Data Source=", "");
+        }
+
+        /// <summary>
+        /// EnsureCreated yalnızca veritabanı dosyası hiç yokken tablo oluşturur.
+        /// Programın yeni sürümünde eklenen bir tablo (ör. Kullanicilar) eski veritabanında yoksa,
+        /// EF Core'un ürettiği oluşturma betiğinden sadece o tabloya ait komutlar çalıştırılır.
+        /// Böylece mevcut veriler silinmeden veritabanı güncellenir.
+        /// </summary>
+        private static void EksikTablolariOlustur(SinemaDbContext db)
+        {
+            var mevcutTablolar = db.Database
+                .SqlQueryRaw<string>("SELECT name AS \"Value\" FROM sqlite_master WHERE type = 'table'")
+                .ToList()
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            var eksikTablolar = db.Model.GetEntityTypes()
+                .Select(t => t.GetTableName())
+                .Where(ad => ad != null && !mevcutTablolar.Contains(ad))
+                .ToList();
+            if (eksikTablolar.Count == 0)
+                return;
+
+            var komutlar = db.Database.GenerateCreateScript()
+                .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+            foreach (string tablo in eksikTablolar!)
+            {
+                string tabloAdi = $"\"{tablo}\"";
+                foreach (string komut in komutlar)
+                {
+                    bool tabloKomutu = komut.StartsWith($"CREATE TABLE {tabloAdi}", StringComparison.OrdinalIgnoreCase);
+                    bool indeksKomutu = komut.StartsWith("CREATE", StringComparison.OrdinalIgnoreCase)
+                                        && komut.Contains("INDEX", StringComparison.OrdinalIgnoreCase)
+                                        && komut.Contains($" ON {tabloAdi}", StringComparison.OrdinalIgnoreCase);
+                    if (tabloKomutu || indeksKomutu)
+                        db.Database.ExecuteSqlRaw(komut);
+                }
+            }
         }
 
         /// <summary>

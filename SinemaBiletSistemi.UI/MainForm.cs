@@ -3,12 +3,14 @@ using System.ComponentModel;
 using System.Globalization;
 using DevExpress.Utils;
 using DevExpress.XtraBars;
+using DevExpress.XtraBars.Alerter;
 using DevExpress.XtraBars.Navigation;
 using DevExpress.XtraBars.Ribbon;
 using DevExpress.XtraEditors;
 using DevExpress.XtraEditors.Controls;
 using SinemaBiletSistemi.Business;
 using SinemaBiletSistemi.Business.Ayarlar;
+using SinemaBiletSistemi.Business.Guvenlik;
 using SinemaBiletSistemi.Business.YapayZeka;
 using SinemaBiletSistemi.UI.Helpers;
 using SinemaBiletSistemi.UI.Modules;
@@ -24,20 +26,27 @@ namespace SinemaBiletSistemi.UI
     public class MainForm : RibbonForm
     {
         /// <summary>Menüdeki her modülü tanımlayan küçük kayıt (record) tipi.</summary>
-        private sealed record Modul(string Baslik, string Ikon, string Grup);
+        private sealed record Modul(string Baslik, string Ikon, string Grup, Ekran Ekran);
 
-        private static readonly Modul AnaSayfa = new("Ana Sayfa", Ikonlar.AnaSayfa, "Genel");
+        private static readonly Modul AnaSayfa = new("Ana Sayfa", Ikonlar.AnaSayfa, "Genel", Ekran.AnaSayfa);
 
-        private static readonly Modul[] Moduller =
+        private static readonly Modul[] TumModuller =
         {
-            new("Filmler",               Ikonlar.Film,    "Yönetim"),
-            new("Salonlar ve Koltuklar", Ikonlar.Salon,   "Yönetim"),
-            new("Seanslar",              Ikonlar.Seans,   "Yönetim"),
-            new("Müşteriler",            Ikonlar.Musteri, "Yönetim"),
-            new("Bilet Satışı",          Ikonlar.Bilet,   "Satış"),
-            new("Raporlar",              Ikonlar.Rapor,   "Analiz"),
-            new("Yapay Zekâ Asistanı",   Ikonlar.Asistan, "Analiz"),
+            new("Filmler",               Ikonlar.Film,         "Yönetim", Ekran.Filmler),
+            new("Salonlar ve Koltuklar", Ikonlar.Salon,        "Yönetim", Ekran.Salonlar),
+            new("Seanslar",              Ikonlar.Seans,        "Yönetim", Ekran.Seanslar),
+            new("Müşteriler",            Ikonlar.Musteri,      "Yönetim", Ekran.Musteriler),
+            new("Bilet Satışı",          Ikonlar.Bilet,        "Satış",   Ekran.BiletSatisi),
+            new("Raporlar",              Ikonlar.Rapor,        "Analiz",  Ekran.Raporlar),
+            new("Yapay Zekâ Asistanı",   Ikonlar.Asistan,      "Analiz",  Ekran.Asistan),
+            new("Kullanıcılar",          Ikonlar.Kullanicilar, "Sistem",  Ekran.Kullanicilar),
         };
+
+        /// <summary>Giriş yapan kullanıcının rolüne göre görebildiği modüller.</summary>
+        private readonly Modul[] Moduller;
+
+        /// <summary>Kullanıcı "Çıkış Yap" dediyse true olur; Program giriş ekranına geri döner.</summary>
+        public bool CikisYapildi { get; private set; }
 
         private readonly IOneriServisi oneriServisi;
         private readonly RibbonControl ribbon;
@@ -50,6 +59,7 @@ namespace SinemaBiletSistemi.UI
         public MainForm(UygulamaAyarlari ayarlar)
         {
             oneriServisi = OneriServisiFabrikasi.Olustur(ayarlar.YapayZeka);
+            Moduller = TumModuller.Where(m => Oturum.Erisebilir(m.Ekran)).ToArray();
 
             SuspendLayout();
 
@@ -84,6 +94,9 @@ namespace SinemaBiletSistemi.UI
             PerformLayout();
 
             ModulAc(AnaSayfa);
+
+            Shown += (_, _) => HosGeldinGoster();
+            FormClosed += (_, _) => Oturum.Kapat();
 
             if (ayarlar.OkumaHatasi != null)
                 Shown += (_, _) => Mesaj.Uyari(ayarlar.OkumaHatasi + "\n\nUygulama varsayılan ayarlarla çalışacak.", "Ayar dosyası");
@@ -128,6 +141,31 @@ namespace SinemaBiletSistemi.UI
                 }
             }
 
+            // Oturum grubu: şifre değiştir ve çıkış
+            var oturumGrubu = new RibbonPageGroup("Oturum") { ShowCaptionButton = false };
+            var sifreButonu = new BarButtonItem { Caption = "Şifre Değiştir", RibbonStyle = RibbonItemStyles.Large };
+            sifreButonu.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.Anahtar);
+            sifreButonu.ItemClick += (_, _) => SifreDegistir();
+            var cikisButonu = new BarButtonItem { Caption = "Çıkış Yap", RibbonStyle = RibbonItemStyles.Large };
+            cikisButonu.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.Cikis);
+            cikisButonu.ItemClick += (_, _) => CikisYap();
+            r.Items.Add(sifreButonu);
+            r.Items.Add(cikisButonu);
+            oturumGrubu.ItemLinks.Add(sifreButonu);
+            oturumGrubu.ItemLinks.Add(cikisButonu);
+            anaSayfa.Groups.Add(oturumGrubu);
+
+            // Sağ üst köşede giriş yapan kullanıcı
+            var kullaniciEtiketi = new BarStaticItem
+            {
+                Caption = $"{Oturum.Aktif?.AdSoyad}  ·  {Oturum.Aktif?.RolAdi}"
+            };
+            kullaniciEtiketi.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.Musteri);
+            kullaniciEtiketi.ImageOptions.SvgImageSize = new Size(16, 16);
+            kullaniciEtiketi.PaintStyle = BarItemPaintStyle.CaptionGlyph;
+            r.Items.Add(kullaniciEtiketi);
+            r.PageHeaderItemLinks.Add(kullaniciEtiketi);
+
             // 2. sayfa: görünüm ve yardım
             var gorunumSayfasi = new RibbonPage("Görünüm");
             r.Pages.Add(gorunumSayfasi);
@@ -160,6 +198,11 @@ namespace SinemaBiletSistemi.UI
             var cubuk = new RibbonStatusBar { Ribbon = r };
 
             var durum = new BarStaticItem { Caption = "Hazır" };
+            var kullanici = new BarStaticItem
+            {
+                Caption = $"Kullanıcı: {Oturum.Aktif?.AdSoyad} ({Oturum.Aktif?.RolAdi})",
+                Alignment = BarItemLinkAlignment.Right
+            };
             var motor = new BarStaticItem
             {
                 Caption = $"Yapay zekâ: {oneriServisi.Ad}",
@@ -176,7 +219,7 @@ namespace SinemaBiletSistemi.UI
                 Alignment = BarItemLinkAlignment.Right
             };
 
-            foreach (var oge in new BarItem[] { durum, motor, veritabani, tarih })
+            foreach (var oge in new BarItem[] { durum, kullanici, motor, veritabani, tarih })
             {
                 r.Items.Add(oge);
                 cubuk.ItemLinks.Add(oge);
@@ -237,6 +280,7 @@ namespace SinemaBiletSistemi.UI
             "Müşteriler" => new MusterilerModulu(),
             "Raporlar" => new RaporlarModulu(),
             "Yapay Zekâ Asistanı" => new AsistanModulu(oneriServisi),
+            "Kullanıcılar" => new KullanicilarModulu(),
             _ => new AnaSayfaModulu(ModulAc)
         };
 
@@ -244,6 +288,11 @@ namespace SinemaBiletSistemi.UI
         private void ModulAc(string baslik)
         {
             var modul = baslik == AnaSayfa.Baslik ? AnaSayfa : Moduller.FirstOrDefault(m => m.Baslik == baslik);
+            if (modul == null && TumModuller.Any(m => m.Baslik == baslik))
+            {
+                Mesaj.Uyari($"\"{baslik}\" ekranını açma yetkiniz yok.\nBu ekran yalnızca yöneticiler içindir.", "Yetki yok");
+                return;
+            }
 
             // Kısayol butonu açık ekranın içinde olduğundan, ekran değişimini olay bittikten sonra yap
             if (modul != null)
@@ -286,6 +335,37 @@ namespace SinemaBiletSistemi.UI
             }
         }
 
+        // ------------------------------------------------------------------
+        // Oturum işlemleri
+        // ------------------------------------------------------------------
+        private void HosGeldinGoster()
+        {
+            var oturum = Oturum.Aktif;
+            if (oturum == null)
+                return;
+
+            string onceki = oturum.OncekiGiris.HasValue
+                ? $"Son girişiniz: {oturum.OncekiGiris.Value:dd.MM.yyyy HH:mm}"
+                : "Sisteme ilk kez giriş yaptınız.";
+
+            var bildirim = new AlertControl { AutoFormDelay = 4000 };
+            bildirim.Show(this, $"Hoş geldiniz, {oturum.AdSoyad}", $"{oturum.RolAdi} olarak giriş yaptınız.\n{onceki}");
+        }
+
+        private void SifreDegistir()
+        {
+            using var form = new Forms.SifreDegistirFormu();
+            form.ShowDialog(this);
+        }
+
+        private void CikisYap()
+        {
+            if (!Mesaj.Onay("Oturumunuz kapatılıp giriş ekranına dönülsün mü?", "Çıkış Yap"))
+                return;
+            CikisYapildi = true;
+            Close();
+        }
+
         private void HakkindaGoster()
         {
             Mesaj.Bilgi(
@@ -297,7 +377,8 @@ namespace SinemaBiletSistemi.UI
                 "  • DevExpress WinForms (Ribbon, Accordion, Grid, Charts, Printing)\n" +
                 "  • Entity Framework Core + SQLite\n" +
                 $"  • Yapay zekâ: {oneriServisi.Ad}\n\n" +
-                "Katmanlar: Entities → DataAccess → Business → UI",
+                "Katmanlar: Entities → DataAccess → Business → UI\n\n" +
+                $"Oturum: {Oturum.Aktif?.AdSoyad} ({Oturum.Aktif?.RolAdi})",
                 "Hakkında");
         }
     }

@@ -32,6 +32,9 @@ namespace SinemaBiletSistemi.UI.Helpers
         public static IEnumerable<Secenek<SalonTipi>> SalonTipleri =>
             Enum.GetValues<SalonTipi>().Select(t => new Secenek<SalonTipi>(t, t.Metin()));
 
+        public static IEnumerable<Secenek<KullaniciRolu>> Roller =>
+            Enum.GetValues<KullaniciRolu>().Select(r => new Secenek<KullaniciRolu>(r, r.Metin()));
+
         /// <summary>Açılır listeyi seçeneklerle doldurur ve verilen değeri seçili yapar.</summary>
         public static void Doldur<T>(ComboBoxEdit kutu, IEnumerable<Secenek<T>> secenekler, T secili)
         {

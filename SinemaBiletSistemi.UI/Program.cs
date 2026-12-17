@@ -4,6 +4,7 @@ using DevExpress.LookAndFeel;
 using DevExpress.XtraEditors;
 using SinemaBiletSistemi.Business;
 using SinemaBiletSistemi.Business.Ayarlar;
+using SinemaBiletSistemi.UI.Forms;
 
 namespace SinemaBiletSistemi.UI
 {
@@ -45,7 +46,23 @@ namespace SinemaBiletSistemi.UI
 
             try
             {
-                Application.Run(new MainForm(ayarlar));
+                // Giriş ekranı → ana pencere döngüsü.
+                // Kullanıcı "Çıkış Yap" derse tekrar giriş ekranına dönülür;
+                // giriş ekranı veya ana pencere kapatılırsa uygulama sona erer.
+                while (true)
+                {
+                    using (var giris = new GirisFormu())
+                    {
+                        if (giris.ShowDialog() != DialogResult.OK)
+                            break;
+                    }
+
+                    using var anaPencere = new MainForm(ayarlar);
+                    Application.Run(anaPencere);
+
+                    if (!anaPencere.CikisYapildi)
+                        break;
+                }
             }
             catch (Exception ex)
             {

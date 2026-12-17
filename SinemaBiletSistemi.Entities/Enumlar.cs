@@ -49,6 +49,16 @@ namespace SinemaBiletSistemi.Entities
     }
 
     /// <summary>
+    /// Sisteme giriş yapan kullanıcının yetki seviyesi.
+    /// Yönetici her ekranı kullanır; gişe görevlisi yalnızca satış ile ilgili ekranları görür.
+    /// </summary>
+    public enum KullaniciRolu
+    {
+        Yonetici = 1,
+        GiseGorevlisi = 2
+    }
+
+    /// <summary>
     /// Enum değerlerinin ekranda görünecek Türkçe karşılıkları.
     /// </summary>
     public static class EnumMetinleri
@@ -84,6 +94,12 @@ namespace SinemaBiletSistemi.Entities
             BiletTuru.Cocuk => "Çocuk",
             BiletTuru.Engelli => "Engelli",
             _ => "Tam"
+        };
+
+        public static string Metin(this KullaniciRolu rol) => rol switch
+        {
+            KullaniciRolu.Yonetici => "Yönetici",
+            _ => "Gişe Görevlisi"
         };
     }
 }

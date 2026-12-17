@@ -44,7 +44,18 @@ namespace SinemaBiletSistemi.UI.Helpers
         public const string Yazdir = "yazdir";
         public const string Gonder = "gonder";
 
-        /// <summary>İkon adı → (renk, SVG yol verisi). Çizimler 24x24'lük bir alana göre hazırlanmıştır.</summary>
+        // ---- Oturum ----
+        public const string Kullanicilar = "kullanicilar";
+        public const string Cikis = "cikis";
+        public const string Anahtar = "anahtar";
+        public const string Kilit = "kilit";
+        public const string Goster = "goster";
+        public const string Gizle = "gizle";
+
+        /// <summary>
+        /// İkon adı → (renk, SVG yol verisi). Çizimler 24x24'lük bir alana göre hazırlanmıştır.
+        /// "|" ile ayrılan parçalar ayrı ayrı çizilir (ör. üstü çizili göz ikonu).
+        /// </summary>
         private static readonly Dictionary<string, (string Renk, string Yol)> cizimler = new()
         {
             [AnaSayfa] = (Mavi, "M10 20 V14 H14 V20 H19 V12 H22 L12 3 L2 12 H5 V20 Z"),
@@ -68,6 +79,13 @@ namespace SinemaBiletSistemi.UI.Helpers
             [Pdf] = (Kirmizi, "M14 2 H6 C4.9 2 4.01 2.9 4.01 4 L4 20 C4 21.1 4.89 22 5.99 22 H18 C19.1 22 20 21.1 20 20 V8 Z M16 18 H8 V16 H16 Z M16 14 H8 V12 H16 Z M13 9 V3.5 L18.5 9 Z"),
             [Yazdir] = (Gri, "M19 8 H5 C3.34 8 2 9.34 2 11 V17 H6 V21 H18 V17 H22 V11 C22 9.34 20.66 8 19 8 Z M16 19 H8 V14 H16 Z M18 3 H6 V7 H18 Z"),
             [Gonder] = (Mavi, "M2.01 21 L23 12 L2.01 3 L2 10 L17 12 L2 14 Z"),
+
+            [Kullanicilar] = (Mor, "M16 11 C17.66 11 18.99 9.66 18.99 8 C18.99 6.34 17.66 5 16 5 C14.34 5 13 6.34 13 8 C13 9.66 14.34 11 16 11 Z M8 11 C9.66 11 10.99 9.66 10.99 8 C10.99 6.34 9.66 5 8 5 C6.34 5 5 6.34 5 8 C5 9.66 6.34 11 8 11 Z M8 13 C5.67 13 1 14.17 1 16.5 V19 H15 V16.5 C15 14.17 10.33 13 8 13 Z M16 13 C15.71 13 15.38 13.02 15.03 13.05 C16.19 13.89 17 15.02 17 16.5 V19 H23 V16.5 C23 14.17 18.33 13 16 13 Z"),
+            [Cikis] = (Kirmizi, "M17 7 L15.59 8.41 L18.17 11 H8 V13 H18.17 L15.59 15.58 L17 17 L22 12 Z M4 5 H12 V3 H4 C2.9 3 2 3.9 2 5 V19 C2 20.1 2.9 21 4 21 H12 V19 H4 Z"),
+            [Anahtar] = (Turuncu, "M12.65 10 C11.83 7.67 9.61 6 7 6 C3.69 6 1 8.69 1 12 C1 15.31 3.69 18 7 18 C9.61 18 11.83 16.33 12.65 14 H17 V18 H21 V14 H23 V10 Z M7 14 C5.9 14 5 13.1 5 12 C5 10.9 5.9 10 7 10 C8.1 10 9 10.9 9 12 C9 13.1 8.1 14 7 14 Z"),
+            [Kilit] = (Gri, "M18 8 H17 V6 C17 3.24 14.76 1 12 1 C9.24 1 7 3.24 7 6 V8 H6 C4.9 8 4 8.9 4 10 V20 C4 21.1 4.9 22 6 22 H18 C19.1 22 20 21.1 20 20 V10 C20 8.9 19.1 8 18 8 Z M12 17 C10.9 17 10 16.1 10 15 C10 13.9 10.9 13 12 13 C13.1 13 14 13.9 14 15 C14 16.1 13.1 17 12 17 Z M15.1 8 H8.9 V6 C8.9 4.29 10.29 2.9 12 2.9 C13.71 2.9 15.1 4.29 15.1 6 Z"),
+            [Goster] = (Gri, "M12 4.5 C7 4.5 2.73 7.61 1 12 C2.73 16.39 7 19.5 12 19.5 C17 19.5 21.27 16.39 23 12 C21.27 7.61 17 4.5 12 4.5 Z M12 17 C9.24 17 7 14.76 7 12 C7 9.24 9.24 7 12 7 C14.76 7 17 9.24 17 12 C17 14.76 14.76 17 12 17 Z M12 9 C10.34 9 9 10.34 9 12 C9 13.66 10.34 15 12 15 C13.66 15 15 13.66 15 12 C15 10.34 13.66 9 12 9 Z"),
+            [Gizle] = (Gri, "M12 4.5 C7 4.5 2.73 7.61 1 12 C2.73 16.39 7 19.5 12 19.5 C17 19.5 21.27 16.39 23 12 C21.27 7.61 17 4.5 12 4.5 Z M12 17 C9.24 17 7 14.76 7 12 C7 9.24 9.24 7 12 7 C14.76 7 17 9.24 17 12 C17 14.76 14.76 17 12 17 Z M12 9 C10.34 9 9 10.34 9 12 C9 13.66 10.34 15 12 15 C13.66 15 15 13.66 15 12 C15 10.34 13.66 9 12 9 Z|M3.27 2 L22 20.73 L20.73 22 L2 3.27 Z"),
         };
 
         private static readonly Dictionary<string, SvgImage?> onbellek = new();
@@ -83,10 +101,12 @@ namespace SinemaBiletSistemi.UI.Helpers
             {
                 try
                 {
-                    string svg =
-                        "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\">" +
-                        $"<path fill=\"{cizim.Renk}\" d=\"{cizim.Yol}\" /></svg>";
-                    using var akis = new MemoryStream(Encoding.UTF8.GetBytes(svg));
+                    var svg = new StringBuilder(
+                        "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\">");
+                    foreach (string parca in cizim.Yol.Split('|'))
+                        svg.Append($"<path fill=\"{cizim.Renk}\" fill-rule=\"evenodd\" d=\"{parca}\" />");
+                    svg.Append("</svg>");
+                    using var akis = new MemoryStream(Encoding.UTF8.GetBytes(svg.ToString()));
                     ikon = SvgImage.FromStream(akis);
                 }
                 catch

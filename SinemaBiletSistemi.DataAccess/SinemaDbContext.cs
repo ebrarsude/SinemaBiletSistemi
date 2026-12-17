@@ -22,6 +22,7 @@ namespace SinemaBiletSistemi.DataAccess
         public DbSet<Seans> Seanslar => Set<Seans>();
         public DbSet<Musteri> Musteriler => Set<Musteri>();
         public DbSet<Bilet> Biletler => Set<Bilet>();
+        public DbSet<Kullanici> Kullanicilar => Set<Kullanici>();
 
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
@@ -101,6 +102,17 @@ namespace SinemaBiletSistemi.DataAccess
                 // Bir seansta bir koltuk yalnızca bir kez satılabilir
                 e.HasIndex(x => new { x.SeansId, x.KoltukId }).IsUnique();
                 e.HasIndex(x => x.SatisTarihi);
+            });
+
+            modelBuilder.Entity<Kullanici>(e =>
+            {
+                e.ToTable("Kullanicilar");
+                e.Property(x => x.KullaniciAdi).IsRequired().HasMaxLength(30);
+                e.Property(x => x.AdSoyad).IsRequired().HasMaxLength(100);
+                e.Property(x => x.SifreOzeti).IsRequired().HasMaxLength(100);
+                e.Property(x => x.SifreTuzu).IsRequired().HasMaxLength(50);
+                // Aynı kullanıcı adıyla iki hesap açılamaz
+                e.HasIndex(x => x.KullaniciAdi).IsUnique();
             });
         }
     }

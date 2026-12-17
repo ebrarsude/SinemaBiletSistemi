@@ -5,6 +5,7 @@ using DevExpress.XtraEditors.Controls;
 using DevExpress.XtraGrid;
 using DevExpress.XtraGrid.Views.Grid;
 using SinemaBiletSistemi.Business;
+using SinemaBiletSistemi.Business.Guvenlik;
 using SinemaBiletSistemi.Business.Servisler;
 using SinemaBiletSistemi.UI.Controls;
 using SinemaBiletSistemi.UI.Helpers;
@@ -42,13 +43,16 @@ namespace SinemaBiletSistemi.UI.Modules
         private const int SeansAlaniYuksekligi = 290;
 
         public AnaSayfaModulu(Action<string>? modulAc = null)
-            : base("Ana Sayfa", $"Hoş geldiniz! Bugün {DateTime.Today.ToString("d MMMM yyyy, dddd", new CultureInfo("tr-TR"))}.")
+            : base("Ana Sayfa", $"Hoş geldiniz, {Oturum.Aktif?.AdSoyad ?? "kullanıcı"}! Bugün {DateTime.Today.ToString("d MMMM yyyy, dddd", new CultureInfo("tr-TR"))}.")
         {
             this.modulAc = modulAc;
 
             Buton("Bilet Sat", Ikonlar.Bilet, () => this.modulAc?.Invoke("Bilet Satışı"), "Bilet satış ekranını açar.");
-            Buton("Yeni Seans", Ikonlar.Seans, () => this.modulAc?.Invoke("Seanslar"));
-            Buton("Raporlar", Ikonlar.Rapor, () => this.modulAc?.Invoke("Raporlar"));
+            // Kısayollar yalnızca kullanıcının yetkisi olan ekranlar için gösterilir
+            if (Oturum.Erisebilir(Ekran.Seanslar))
+                Buton("Yeni Seans", Ikonlar.Seans, () => this.modulAc?.Invoke("Seanslar"));
+            if (Oturum.Erisebilir(Ekran.Raporlar))
+                Buton("Raporlar", Ikonlar.Rapor, () => this.modulAc?.Invoke("Raporlar"));
             Ayrac();
             Buton("Yenile", Ikonlar.Yenile, Yenile);
 
