@@ -189,6 +189,7 @@ namespace SinemaBiletSistemi.UI
         {
             "Ana Sayfa" => new HosgeldinizControl(),
             "Filmler" => new FilmlerModulu(),
+            "Salonlar ve Koltuklar" => new SalonlarModulu(),
             _ => new YapimAsamasindaControl(modul.Baslik, modul.AdimNo)
         };
 
