@@ -1,0 +1,43 @@
+
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 18
+VisualStudioVersion = 18.0.0.0
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "SinemaBiletSistemi.Entities", "SinemaBiletSistemi.Entities\SinemaBiletSistemi.Entities.csproj", "{31A59FE2-B890-4AF6-A6E6-C26F9DDCEADE}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "SinemaBiletSistemi.DataAccess", "SinemaBiletSistemi.DataAccess\SinemaBiletSistemi.DataAccess.csproj", "{FDADE162-0CD9-4D08-9C86-AF407BFD50AE}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "SinemaBiletSistemi.Business", "SinemaBiletSistemi.Business\SinemaBiletSistemi.Business.csproj", "{412FC18F-32C3-4C95-B4AE-7B7654D3AD01}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "SinemaBiletSistemi.UI", "SinemaBiletSistemi.UI\SinemaBiletSistemi.UI.csproj", "{33F3C080-FACF-4048-80C0-73CF9D696FB0}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{31A59FE2-B890-4AF6-A6E6-C26F9DDCEADE}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{31A59FE2-B890-4AF6-A6E6-C26F9DDCEADE}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{31A59FE2-B890-4AF6-A6E6-C26F9DDCEADE}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{31A59FE2-B890-4AF6-A6E6-C26F9DDCEADE}.Release|Any CPU.Build.0 = Release|Any CPU
+		{FDADE162-0CD9-4D08-9C86-AF407BFD50AE}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{FDADE162-0CD9-4D08-9C86-AF407BFD50AE}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{FDADE162-0CD9-4D08-9C86-AF407BFD50AE}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{FDADE162-0CD9-4D08-9C86-AF407BFD50AE}.Release|Any CPU.Build.0 = Release|Any CPU
+		{412FC18F-32C3-4C95-B4AE-7B7654D3AD01}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{412FC18F-32C3-4C95-B4AE-7B7654D3AD01}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{412FC18F-32C3-4C95-B4AE-7B7654D3AD01}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{412FC18F-32C3-4C95-B4AE-7B7654D3AD01}.Release|Any CPU.Build.0 = Release|Any CPU
+		{33F3C080-FACF-4048-80C0-73CF9D696FB0}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{33F3C080-FACF-4048-80C0-73CF9D696FB0}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{33F3C080-FACF-4048-80C0-73CF9D696FB0}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{33F3C080-FACF-4048-80C0-73CF9D696FB0}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {D8D55365-5B15-479A-AAEE-F986DBABCB3E}
+	EndGlobalSection
+EndGlobal

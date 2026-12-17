@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Veri erişim katmanı: DbContext ve repository sınıfları (2. ve 3. adımda doldurulacak) -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>SinemaBiletSistemi.DataAccess</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SinemaBiletSistemi.Entities\SinemaBiletSistemi.Entities.csproj" />
+  </ItemGroup>
+
+</Project>

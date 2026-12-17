@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- İş mantığı katmanı: servisler ve doğrulama kuralları (3. adımda doldurulacak) -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>SinemaBiletSistemi.Business</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SinemaBiletSistemi.Entities\SinemaBiletSistemi.Entities.csproj" />
+    <ProjectReference Include="..\SinemaBiletSistemi.DataAccess\SinemaBiletSistemi.DataAccess.csproj" />
+  </ItemGroup>
+
+</Project>
