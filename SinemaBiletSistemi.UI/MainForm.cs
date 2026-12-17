@@ -185,16 +185,26 @@ namespace SinemaBiletSistemi.UI
         // ------------------------------------------------------------------
         // Modül açma: seçilen modülün ekranını ortadaki panele yerleştirir
         // ------------------------------------------------------------------
-        private static Control EkranOlustur(Modul modul) => modul.Baslik switch
+        private Control EkranOlustur(Modul modul) => modul.Baslik switch
         {
-            "Ana Sayfa" => new HosgeldinizControl(),
+            "Ana Sayfa" => new AnaSayfaModulu(ModulAc),
             "Filmler" => new FilmlerModulu(),
             "Salonlar ve Koltuklar" => new SalonlarModulu(),
             "Seanslar" => new SeanslarModulu(),
             "Bilet Satışı" => new BiletSatisModulu(),
             "Müşteriler" => new MusterilerModulu(),
+            "Raporlar" => new RaporlarModulu(),
             _ => new YapimAsamasindaControl(modul.Baslik, modul.AdimNo)
         };
+
+        /// <summary>Başlığı verilen modülü açar (ana sayfadaki kısayol butonları kullanır).</summary>
+        private void ModulAc(string baslik)
+        {
+            var modul = baslik == AnaSayfa.Baslik ? AnaSayfa : Moduller.FirstOrDefault(m => m.Baslik == baslik);
+            // Kısayol butonu açık ekranın içinde olduğundan, ekran değişimini olay bittikten sonra yap
+            if (modul != null)
+                BeginInvoke(new Action(() => ModulAc(modul)));
+        }
 
         private void ModulAc(Modul modul)
         {
