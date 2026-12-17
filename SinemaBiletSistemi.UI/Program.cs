@@ -1,7 +1,9 @@
+using System.IO;
 using System.Globalization;
 using DevExpress.LookAndFeel;
 using DevExpress.XtraEditors;
 using SinemaBiletSistemi.Business;
+using SinemaBiletSistemi.Business.Ayarlar;
 
 namespace SinemaBiletSistemi.UI
 {
@@ -26,9 +28,12 @@ namespace SinemaBiletSistemi.UI
             UserLookAndFeel.Default.SetSkinStyle(SkinStyle.WXI);
             WindowsFormsSettings.DefaultFont = new Font("Segoe UI", 9.5f);
 
+            // Ayarlar (veritabanı yolu, yapay zekâ API anahtarı) appsettings.json dosyasından okunur
+            var ayarlar = UygulamaAyarlari.Yukle(Path.Combine(AppContext.BaseDirectory, "appsettings.json"));
+
             try
             {
-                VeritabaniBaslatici.Baslat();
+                VeritabaniBaslatici.Baslat(ayarlar.ConnectionStrings.SinemaDb);
             }
             catch (Exception ex)
             {
@@ -40,7 +45,7 @@ namespace SinemaBiletSistemi.UI
 
             try
             {
-                Application.Run(new MainForm());
+                Application.Run(new MainForm(ayarlar));
             }
             catch (Exception ex)
             {

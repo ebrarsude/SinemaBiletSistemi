@@ -1,3 +1,4 @@
+using System.IO;
 using System.ComponentModel;
 using System.Globalization;
 using DevExpress.Utils;
@@ -6,6 +7,9 @@ using DevExpress.XtraBars.Navigation;
 using DevExpress.XtraBars.Ribbon;
 using DevExpress.XtraEditors;
 using DevExpress.XtraEditors.Controls;
+using SinemaBiletSistemi.Business;
+using SinemaBiletSistemi.Business.Ayarlar;
+using SinemaBiletSistemi.Business.YapayZeka;
 using SinemaBiletSistemi.UI.Helpers;
 using SinemaBiletSistemi.UI.Modules;
 
@@ -20,21 +24,22 @@ namespace SinemaBiletSistemi.UI
     public class MainForm : RibbonForm
     {
         /// <summary>Menüdeki her modülü tanımlayan küçük kayıt (record) tipi.</summary>
-        private sealed record Modul(string Baslik, string Ikon, string Grup, int AdimNo);
+        private sealed record Modul(string Baslik, string Ikon, string Grup);
 
-        private static readonly Modul AnaSayfa = new("Ana Sayfa", Ikonlar.AnaSayfa, "Genel", 0);
+        private static readonly Modul AnaSayfa = new("Ana Sayfa", Ikonlar.AnaSayfa, "Genel");
 
         private static readonly Modul[] Moduller =
         {
-            new("Filmler",              Ikonlar.Film,    "Yönetim", 4),
-            new("Salonlar ve Koltuklar", Ikonlar.Salon,  "Yönetim", 5),
-            new("Seanslar",             Ikonlar.Seans,   "Yönetim", 6),
-            new("Müşteriler",           Ikonlar.Musteri, "Yönetim", 8),
-            new("Bilet Satışı",         Ikonlar.Bilet,   "Satış",   7),
-            new("Raporlar",             Ikonlar.Rapor,   "Analiz",  9),
-            new("Yapay Zekâ Asistanı",  Ikonlar.Asistan, "Analiz", 10),
+            new("Filmler",               Ikonlar.Film,    "Yönetim"),
+            new("Salonlar ve Koltuklar", Ikonlar.Salon,   "Yönetim"),
+            new("Seanslar",              Ikonlar.Seans,   "Yönetim"),
+            new("Müşteriler",            Ikonlar.Musteri, "Yönetim"),
+            new("Bilet Satışı",          Ikonlar.Bilet,   "Satış"),
+            new("Raporlar",              Ikonlar.Rapor,   "Analiz"),
+            new("Yapay Zekâ Asistanı",   Ikonlar.Asistan, "Analiz"),
         };
 
+        private readonly IOneriServisi oneriServisi;
         private readonly RibbonControl ribbon;
         private readonly RibbonStatusBar durumCubugu;
         private readonly BarStaticItem durumYazisi;
@@ -42,14 +47,17 @@ namespace SinemaBiletSistemi.UI
         private readonly PanelControl icerikPaneli;
         private readonly Dictionary<Modul, AccordionControlElement> menuElemanlari = new();
 
-        public MainForm()
+        public MainForm(UygulamaAyarlari ayarlar)
         {
+            oneriServisi = OneriServisiFabrikasi.Olustur(ayarlar.YapayZeka);
+
             SuspendLayout();
 
             Text = "Sinema Bilet Sistemi";
-            Size = new Size(1280, 800);
-            MinimumSize = new Size(1000, 650);
+            Size = new Size(1360, 840);
+            MinimumSize = new Size(1100, 700);
             StartPosition = FormStartPosition.CenterScreen;
+            WindowState = FormWindowState.Maximized;
             IconOptions.SvgImage = Ikonlar.Getir(Ikonlar.Film);
 
             ribbon = RibbonOlustur();
@@ -76,6 +84,9 @@ namespace SinemaBiletSistemi.UI
             PerformLayout();
 
             ModulAc(AnaSayfa);
+
+            if (ayarlar.OkumaHatasi != null)
+                Shown += (_, _) => Mesaj.Uyari(ayarlar.OkumaHatasi + "\n\nUygulama varsayılan ayarlarla çalışacak.", "Ayar dosyası");
         }
 
         // ------------------------------------------------------------------
@@ -92,15 +103,15 @@ namespace SinemaBiletSistemi.UI
                 ShowPageHeadersMode = ShowPageHeadersMode.Show
             };
 
-            var sayfa = new RibbonPage("Ana Menü");
-            r.Pages.Add(sayfa);
+            // 1. sayfa: modüller
+            var anaSayfa = new RibbonPage("Ana Menü");
+            r.Pages.Add(anaSayfa);
 
-            // Modülleri gruplarına göre ribbon gruplarına yerleştir
             var tumModuller = new[] { AnaSayfa }.Concat(Moduller);
             foreach (var grup in tumModuller.GroupBy(m => m.Grup))
             {
                 var ribbonGrubu = new RibbonPageGroup(grup.Key) { ShowCaptionButton = false };
-                sayfa.Groups.Add(ribbonGrubu);
+                anaSayfa.Groups.Add(ribbonGrubu);
 
                 foreach (var modul in grup)
                 {
@@ -117,27 +128,59 @@ namespace SinemaBiletSistemi.UI
                 }
             }
 
+            // 2. sayfa: görünüm ve yardım
+            var gorunumSayfasi = new RibbonPage("Görünüm");
+            r.Pages.Add(gorunumSayfasi);
+
+            var temaGrubu = new RibbonPageGroup("Tema") { ShowCaptionButton = false };
+            var temaSecici = new SkinDropDownButtonItem();
+            var paletSecici = new SkinPaletteDropDownButtonItem();
+            r.Items.Add(temaSecici);
+            r.Items.Add(paletSecici);
+            temaGrubu.ItemLinks.Add(temaSecici);
+            temaGrubu.ItemLinks.Add(paletSecici);
+            gorunumSayfasi.Groups.Add(temaGrubu);
+
+            var yardimGrubu = new RibbonPageGroup("Yardım") { ShowCaptionButton = false };
+            var hakkinda = new BarButtonItem { Caption = "Hakkında", RibbonStyle = RibbonItemStyles.Large };
+            hakkinda.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.Bilgi);
+            hakkinda.ItemClick += (_, _) => HakkindaGoster();
+            r.Items.Add(hakkinda);
+            yardimGrubu.ItemLinks.Add(hakkinda);
+            gorunumSayfasi.Groups.Add(yardimGrubu);
+
             return r;
         }
 
         // ------------------------------------------------------------------
         // Durum çubuğu (alt kısım)
         // ------------------------------------------------------------------
-        private static (RibbonStatusBar, BarStaticItem) DurumCubuguOlustur(RibbonControl r)
+        private (RibbonStatusBar, BarStaticItem) DurumCubuguOlustur(RibbonControl r)
         {
             var cubuk = new RibbonStatusBar { Ribbon = r };
 
             var durum = new BarStaticItem { Caption = "Hazır" };
+            var motor = new BarStaticItem
+            {
+                Caption = $"Yapay zekâ: {oneriServisi.Ad}",
+                Alignment = BarItemLinkAlignment.Right
+            };
+            var veritabani = new BarStaticItem
+            {
+                Caption = $"Veritabanı: {Path.GetFileName(VeritabaniBaslatici.VeritabaniYolu)} (SQLite)",
+                Alignment = BarItemLinkAlignment.Right
+            };
             var tarih = new BarStaticItem
             {
                 Caption = DateTime.Now.ToString("d MMMM yyyy, dddd", new CultureInfo("tr-TR")),
                 Alignment = BarItemLinkAlignment.Right
             };
 
-            r.Items.Add(durum);
-            r.Items.Add(tarih);
-            cubuk.ItemLinks.Add(durum);
-            cubuk.ItemLinks.Add(tarih);
+            foreach (var oge in new BarItem[] { durum, motor, veritabani, tarih })
+            {
+                r.Items.Add(oge);
+                cubuk.ItemLinks.Add(oge);
+            }
 
             return (cubuk, durum);
         }
@@ -187,20 +230,21 @@ namespace SinemaBiletSistemi.UI
         // ------------------------------------------------------------------
         private Control EkranOlustur(Modul modul) => modul.Baslik switch
         {
-            "Ana Sayfa" => new AnaSayfaModulu(ModulAc),
             "Filmler" => new FilmlerModulu(),
             "Salonlar ve Koltuklar" => new SalonlarModulu(),
             "Seanslar" => new SeanslarModulu(),
             "Bilet Satışı" => new BiletSatisModulu(),
             "Müşteriler" => new MusterilerModulu(),
             "Raporlar" => new RaporlarModulu(),
-            _ => new YapimAsamasindaControl(modul.Baslik, modul.AdimNo)
+            "Yapay Zekâ Asistanı" => new AsistanModulu(oneriServisi),
+            _ => new AnaSayfaModulu(ModulAc)
         };
 
         /// <summary>Başlığı verilen modülü açar (ana sayfadaki kısayol butonları kullanır).</summary>
         private void ModulAc(string baslik)
         {
             var modul = baslik == AnaSayfa.Baslik ? AnaSayfa : Moduller.FirstOrDefault(m => m.Baslik == baslik);
+
             // Kısayol butonu açık ekranın içinde olduğundan, ekran değişimini olay bittikten sonra yap
             if (modul != null)
                 BeginInvoke(new Action(() => ModulAc(modul)));
@@ -210,6 +254,7 @@ namespace SinemaBiletSistemi.UI
         {
             try
             {
+                Cursor = Cursors.WaitCursor;
                 Control yeniEkran = EkranOlustur(modul);
 
                 icerikPaneli.SuspendLayout();
@@ -235,6 +280,25 @@ namespace SinemaBiletSistemi.UI
                     $"\"{modul.Baslik}\" modülü açılırken bir hata oluştu:\n\n{ex.Message}",
                     "Hata", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
+            finally
+            {
+                Cursor = Cursors.Default;
+            }
+        }
+
+        private void HakkindaGoster()
+        {
+            Mesaj.Bilgi(
+                "Sinema Bilet Satış ve Koltuk Takip Sistemi\n\n" +
+                "Nesne Tabanlı Programlama – Dönem Projesi\n" +
+                "Geliştiren: Ebrar Sude Yıldırım (250541104)\n\n" +
+                "Teknolojiler:\n" +
+                "  • C#, .NET 10, Windows Forms\n" +
+                "  • DevExpress WinForms (Ribbon, Accordion, Grid, Charts, Printing)\n" +
+                "  • Entity Framework Core + SQLite\n" +
+                $"  • Yapay zekâ: {oneriServisi.Ad}\n\n" +
+                "Katmanlar: Entities → DataAccess → Business → UI",
+                "Hakkında");
         }
     }
 }

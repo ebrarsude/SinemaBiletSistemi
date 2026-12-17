@@ -19,6 +19,13 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Kişisel ayar dosyası (API anahtarı içerir, GitHub'a yüklenmez). Varsa çıktı klasörüne kopyalanır. -->
+    <None Include="..\appsettings.json" Link="appsettings.json" Condition="Exists('..\appsettings.json')">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\SinemaBiletSistemi.Entities\SinemaBiletSistemi.Entities.csproj" />
     <ProjectReference Include="..\SinemaBiletSistemi.Business\SinemaBiletSistemi.Business.csproj" />
   </ItemGroup>
