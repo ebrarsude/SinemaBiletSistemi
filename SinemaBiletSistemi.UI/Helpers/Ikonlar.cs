@@ -1,33 +1,102 @@
-using DevExpress.Images;
+using System.IO;
+using System.Text;
 using DevExpress.Utils.Svg;
 
 namespace SinemaBiletSistemi.UI.Helpers
 {
     /// <summary>
-    /// DevExpress'in hazır SVG ikon kütüphanesinden ikon yükler.
-    /// İkon bulunamazsa uygulama hata vermez, sadece ikonsuz devam eder.
+    /// Uygulamadaki bütün ikonlar. İkonlar programın içine gömülü küçük SVG çizimleridir;
+    /// dışarıdan dosya ya da ek kütüphane gerektirmez, her bilgisayarda aynı görünür.
+    /// Her ikon bir kez oluşturulur ve önbellekte tutulur.
     /// </summary>
     public static class Ikonlar
     {
-        public const string Film = "svgimages/icon builder/electronics_video.svg";
-        public const string Salon = "svgimages/icon builder/business_home.svg";
-        public const string Seans = "svgimages/icon builder/business_calendar.svg";
-        public const string Bilet = "svgimages/icon builder/shopping_cart.svg";
-        public const string Musteri = "svgimages/business objects/bo_customer.svg";
-        public const string Rapor = "svgimages/business objects/bo_report.svg";
-        public const string Asistan = "svgimages/icon builder/actions_question.svg";
-        public const string AnaSayfa = "svgimages/icon builder/actions_home.svg";
+        // ---- Renkler ----
+        private const string Mavi = "#2E7DE6";
+        private const string Yesil = "#2EA05A";
+        private const string Kirmizi = "#D9434F";
+        private const string Turuncu = "#E6961E";
+        private const string Mor = "#825AD2";
+        private const string Turkuaz = "#1EA0AA";
+        private const string Gri = "#5F6878";
 
-        public static SvgImage? Getir(string yol)
+        // ---- Modüller ----
+        public const string AnaSayfa = "anasayfa";
+        public const string Film = "film";
+        public const string Salon = "salon";
+        public const string Seans = "seans";
+        public const string Bilet = "bilet";
+        public const string Musteri = "musteri";
+        public const string Rapor = "rapor";
+        public const string Asistan = "asistan";
+        public const string Bilgi = "bilgi";
+
+        // ---- İşlemler ----
+        public const string Ekle = "ekle";
+        public const string Duzenle = "duzenle";
+        public const string Sil = "sil";
+        public const string Yenile = "yenile";
+        public const string Kaydet = "kaydet";
+        public const string Iptal = "iptal";
+        public const string Onay = "onay";
+        public const string Excel = "excel";
+        public const string Pdf = "pdf";
+        public const string Yazdir = "yazdir";
+        public const string Gonder = "gonder";
+
+        /// <summary>İkon adı → (renk, SVG yol verisi). Çizimler 24x24'lük bir alana göre hazırlanmıştır.</summary>
+        private static readonly Dictionary<string, (string Renk, string Yol)> cizimler = new()
         {
-            try
+            [AnaSayfa] = (Mavi, "M10 20 V14 H14 V20 H19 V12 H22 L12 3 L2 12 H5 V20 Z"),
+            [Film] = (Mor, "M18 4 L20 8 H17 L15 4 H13 L15 8 H12 L10 4 H8 L10 8 H7 L5 4 H4 C2.9 4 2.01 4.9 2.01 6 L2 18 C2 19.1 2.9 20 4 20 H20 C21.1 20 22 19.1 22 18 V4 Z"),
+            [Salon] = (Turkuaz, "M4 18 V21 H7 V18 H17 V21 H20 V15 H4 Z M19 10 H22 V13 H19 Z M2 10 H5 V13 H2 Z M17 13 H7 V5 C7 3.9 7.9 3 9 3 H15 C16.1 3 17 3.9 17 5 Z"),
+            [Seans] = (Turuncu, "M19 3 H18 V1 H16 V3 H8 V1 H6 V3 H5 C3.89 3 3.01 3.9 3.01 5 L3 19 C3 20.1 3.89 21 5 21 H19 C20.1 21 21 20.1 21 19 V5 C21 3.9 20.1 3 19 3 Z M19 19 H5 V8 H19 Z M7 10 H12 V15 H7 Z"),
+            [Bilet] = (Yesil, "M22 10 V6 C22 4.89 21.1 4 20 4 H4 C2.9 4 2.01 4.89 2.01 6 V10 C3.11 10 4 10.9 4 12 C4 13.1 3.11 14 2 14 V18 C2 19.1 2.9 20 4 20 H20 C21.1 20 22 19.1 22 18 V14 C20.9 14 20 13.1 20 12 C20 10.9 20.9 10 22 10 Z M13 17.5 H11 V15.5 H13 Z M13 13 H11 V11 H13 Z M13 8.5 H11 V6.5 H13 Z"),
+            [Musteri] = (Turkuaz, "M12 12 C14.21 12 16 10.21 16 8 C16 5.79 14.21 4 12 4 C9.79 4 8 5.79 8 8 C8 10.21 9.79 12 12 12 Z M12 14 C9.33 14 4 15.34 4 18 V20 H20 V18 C20 15.34 14.67 14 12 14 Z"),
+            [Rapor] = (Mavi, "M5 9.2 H8 V19 H5 Z M10.6 5 H13.4 V19 H10.6 Z M16.2 13 H19 V19 H16.2 Z"),
+            [Asistan] = (Mor, "M19 9 L20.25 6.25 L23 5 L20.25 3.75 L19 1 L17.75 3.75 L15 5 L17.75 6.25 Z M11.5 9.5 L9 4 L6.5 9.5 L1 12 L6.5 14.5 L9 20 L11.5 14.5 L17 12 Z M19 15 L17.75 17.75 L15 19 L17.75 20.25 L19 23 L20.25 20.25 L23 19 L20.25 17.75 Z"),
+            [Bilgi] = (Mavi, "M12 2 C6.48 2 2 6.48 2 12 C2 17.52 6.48 22 12 22 C17.52 22 22 17.52 22 12 C22 6.48 17.52 2 12 2 Z M13 17 H11 V11 H13 Z M13 9 H11 V7 H13 Z"),
+
+            [Ekle] = (Yesil, "M19 13 H13 V19 H11 V13 H5 V11 H11 V5 H13 V11 H19 Z"),
+            [Duzenle] = (Mavi, "M3 17.25 V21 H6.75 L17.81 9.94 L14.06 6.19 Z M20.71 7.04 C21.1 6.65 21.1 6.02 20.71 5.63 L18.37 3.29 C17.98 2.9 17.35 2.9 16.96 3.29 L15.13 5.12 L18.88 8.87 Z"),
+            [Sil] = (Kirmizi, "M6 19 C6 20.1 6.9 21 8 21 H16 C17.1 21 18 20.1 18 19 V7 H6 Z M19 4 H15.5 L14.5 3 H9.5 L8.5 4 H5 V6 H19 Z"),
+            [Yenile] = (Turkuaz, "M17.65 6.35 C16.2 4.9 14.21 4 12 4 C7.58 4 4.01 7.58 4.01 12 C4.01 16.42 7.58 20 12 20 C15.73 20 18.84 17.45 19.73 14 H17.65 C16.83 16.33 14.61 18 12 18 C8.69 18 6 15.31 6 12 C6 8.69 8.69 6 12 6 C13.66 6 15.14 6.69 16.22 7.78 L13 11 H20 V4 Z"),
+            [Kaydet] = (Mavi, "M17 3 H5 C3.89 3 3 3.9 3 5 V19 C3 20.1 3.89 21 5 21 H19 C20.1 21 21 20.1 21 19 V7 Z M15 9 H5 V5 H15 Z M12 19 C10.34 19 9 17.66 9 16 C9 14.34 10.34 13 12 13 C13.66 13 15 14.34 15 16 C15 17.66 13.66 19 12 19 Z"),
+            [Iptal] = (Kirmizi, "M19 6.41 L17.59 5 L12 10.59 L6.41 5 L5 6.41 L10.59 12 L5 17.59 L6.41 19 L12 13.41 L17.59 19 L19 17.59 L13.41 12 Z"),
+            [Onay] = (Yesil, "M9 16.17 L4.83 12 L3.41 13.41 L9 19 L21 7 L19.59 5.59 Z"),
+            [Excel] = (Yesil, "M3 3 V21 H21 V3 Z M11 19 H5 V13 H11 Z M11 11 H5 V5 H11 Z M19 19 H13 V13 H19 Z M19 11 H13 V5 H19 Z"),
+            [Pdf] = (Kirmizi, "M14 2 H6 C4.9 2 4.01 2.9 4.01 4 L4 20 C4 21.1 4.89 22 5.99 22 H18 C19.1 22 20 21.1 20 20 V8 Z M16 18 H8 V16 H16 Z M16 14 H8 V12 H16 Z M13 9 V3.5 L18.5 9 Z"),
+            [Yazdir] = (Gri, "M19 8 H5 C3.34 8 2 9.34 2 11 V17 H6 V21 H18 V17 H22 V11 C22 9.34 20.66 8 19 8 Z M16 19 H8 V14 H16 Z M18 3 H6 V7 H18 Z"),
+            [Gonder] = (Mavi, "M2.01 21 L23 12 L2.01 3 L2 10 L17 12 L2 14 Z"),
+        };
+
+        private static readonly Dictionary<string, SvgImage?> onbellek = new();
+
+        /// <summary>Adı verilen ikonu döndürür. İkon yoksa veya oluşturulamazsa null döner (uygulama ikonsuz devam eder).</summary>
+        public static SvgImage? Getir(string ad)
+        {
+            if (onbellek.TryGetValue(ad, out var hazir))
+                return hazir;
+
+            SvgImage? ikon = null;
+            if (cizimler.TryGetValue(ad, out var cizim))
             {
-                return ImageResourceCache.Default.GetSvgImage(yol);
+                try
+                {
+                    string svg =
+                        "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\">" +
+                        $"<path fill=\"{cizim.Renk}\" d=\"{cizim.Yol}\" /></svg>";
+                    using var akis = new MemoryStream(Encoding.UTF8.GetBytes(svg));
+                    ikon = SvgImage.FromStream(akis);
+                }
+                catch
+                {
+                    ikon = null;
+                }
             }
-            catch
-            {
-                return null;
-            }
+
+            onbellek[ad] = ikon;
+            return ikon;
         }
     }
 }

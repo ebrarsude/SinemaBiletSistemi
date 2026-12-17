@@ -185,13 +185,18 @@ namespace SinemaBiletSistemi.UI
         // ------------------------------------------------------------------
         // Modül açma: seçilen modülün ekranını ortadaki panele yerleştirir
         // ------------------------------------------------------------------
+        private static Control EkranOlustur(Modul modul) => modul.Baslik switch
+        {
+            "Ana Sayfa" => new HosgeldinizControl(),
+            "Filmler" => new FilmlerModulu(),
+            _ => new YapimAsamasindaControl(modul.Baslik, modul.AdimNo)
+        };
+
         private void ModulAc(Modul modul)
         {
             try
             {
-                Control yeniEkran = modul == AnaSayfa
-                    ? new HosgeldinizControl()
-                    : new YapimAsamasindaControl(modul.Baslik, modul.AdimNo);
+                Control yeniEkran = EkranOlustur(modul);
 
                 icerikPaneli.SuspendLayout();
                 foreach (Control eski in icerikPaneli.Controls.Cast<Control>().ToList())
