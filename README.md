@@ -7,7 +7,7 @@ Sinema salonları için film, seans, salon ve koltuk yönetimi yapan; bilet sat�
 | **Ders** | Nesne Tabanlı Programlama (2. Sınıf) — Dönem Projesi |
 | **Proje türü** | Bireysel |
 | **Geliştiren** | Ebrar Sude Yıldırım — 250541104 |
-| **Durum** | 🚧 Geliştirme aşamasında |
+| **Durum** | ✅ Tamamlandı |
 
 ---
 
@@ -20,21 +20,65 @@ Uygulama bir sinema işletmesinin günlük ihtiyaçlarını karşılar:
 - Salonların koltuk planlarının tutulması
 - Müşteriye koltuk haritası üzerinden bilet satılması ve aynı koltuğun iki kez satılmasının engellenmesi
 - Satış ve doluluk raporlarının alınması
+- Müşteriye yapay zekâ ile film önerilmesi
 
 ---
 
 ## ✨ Özellikler
 
-- **Film yönetimi:** Film ekleme, listeleme, güncelleme ve silme (ad, tür, süre, yaş sınırı, açıklama)
-- **Salon ve koltuk yönetimi:** Salon tanımlama, sıra ve koltuk sayısına göre koltuk planı oluşturma
-- **Seans yönetimi:** Film ve salon için tarih, saat ve fiyat belirleme; aynı salonda çakışan seans kontrolü
-- **Bilet satışı:** Koltuk haritası üzerinden boş, dolu ve seçili koltukları görerek satış yapma
-- **Koltuk takibi:** Seans bazında doluluk durumu ve doluluk oranı
-- **Bilet türleri:** Tam, öğrenci gibi farklı türlere göre fiyat hesaplama
-- **Müşteri kaydı:** Müşteri bilgileri ve geçmiş biletleri
-- **Raporlama:** Günlük satış, film bazında gelir ve salon doluluk raporları; PDF/Excel dışa aktarma
-- **🤖 Yapay zekâ film öneri asistanı:** Müşterinin tercihlerine ve vizyondaki filmlere göre doğal dille film önerisi
-- **Girdi doğrulama:** Hatalı ya da eksik girişlerde kullanıcıya anlamlı uyarı mesajları
+### 🏠 Ana Sayfa (gösterge paneli)
+- Günün özet kartları: seans sayısı, satılan bilet, ciro, doluluk, vizyondaki film, müşteri sayısı
+- Son 7 günün ciro grafiği ve bilet türü dağılımı
+- Bugünün seansları ve doluluk oranları
+
+### 🎞️ Filmler
+- Ekleme, listeleme, güncelleme, silme (CRUD)
+- Tür, süre, yaş sınırı, yönetmen, vizyon tarihi, puan, özet
+- Vizyondan kalkan filmler gri, yakında vizyona girecekler mavi görünür
+- Seansı olan film silinemez; arama, Excel ve PDF'e aktarma
+
+### 🏛️ Salonlar ve Koltuklar
+- Salon tipi (Standart, VIP, IMAX, 3D), sıra ve koltuk sayısı
+- Koltuk planı otomatik üretilir: arka sıra VIP, ön sıranın uçları engelli koltuğu
+- Kaydetmeden önce canlı koltuk planı önizlemesi
+- Bilet satılmış salonun koltuk planı değiştirilemez
+
+### 🕒 Seanslar
+- Günlere göre seans listesi, "Tüm günler" görünümünde güne göre gruplama
+- **Çakışma kontrolü:** aynı salonda, film süresi + 10 dk temizlik süresi boyunca başka seans açılamaz
+- Geçmiş tarihe ve vizyon tarihinden önceye seans eklenemez
+- Salon tipine göre önerilen fiyat, otomatik hesaplanan bitiş saati
+
+### 🎟️ Bilet Satışı
+- Sinema salonu görünümünde **özel çizilmiş koltuk haritası** (perde, sıra harfleri, koridor)
+- Boş / dolu / seçili / VIP / engelli koltuklar farklı renklerde; üzerine gelince fiyat bilgisi
+- Tek seferde en fazla 10 koltuk; bilet türü (Tam, Öğrenci, Çocuk, Engelli) ve müşteri seçimi
+- VIP salonu dışındaki VIP koltuklarda %25 fark
+- Dolu koltuğa tıklayınca bilet bilgisi ve **bilet iptali** (iade tutarıyla)
+- Seans başladıktan 15 dakika sonra satış otomatik kapanır
+
+### 👥 Müşteriler
+- Müşteri kaydı; telefon otomatik `05XX XXX XX XX` biçimine getirilir
+- Seçili müşterinin bilet geçmişi ve toplam harcaması
+- Doğum tarihine göre çocuk bileti yaş kontrolü
+
+### 📊 Raporlar
+- Günlük satış, film gelirleri, salon doluluğu, bilet türü dağılımı
+- Her raporda grafik + tablo + alt toplamlar
+- **Excel'e aktar, PDF'e aktar, yazdır / baskı önizleme**
+
+### 🤖 Yapay Zekâ Asistanı
+- Gişe görevlisi müşterinin isteğini doğal dille yazar (ör. *"Bu akşam çocuklarla izleyebileceğimiz kısa bir film"*)
+- Asistan yalnızca **vizyondaki ve önümüzdeki 3 günde seansı olan** filmlerden, gerekçesi ve uygun seans saatiyle öneri yapar
+- İki motor:
+  - **Google Gemini** (appsettings.json'a API anahtarı girilirse)
+  - **Çevrimdışı kural tabanlı motor** (anahtar yoksa ya da internet yoksa otomatik devreye girer)
+
+### 🎨 Diğer
+- DevExpress Ribbon menü + sol gezinme menüsü
+- **Görünüm** sekmesinden tema ve renk paleti değiştirme
+- Bütün hatalar yakalanır; kullanıcıya anlaşılır Türkçe mesaj gösterilir, uygulama çökmez
+- İlk açılışta örnek verilerle dolu veritabanı otomatik oluşturulur
 
 ---
 
@@ -44,14 +88,14 @@ Uygulama bir sinema işletmesinin günlük ihtiyaçlarını karşılar:
 |---|---|
 | Dil | C# |
 | Geliştirme ortamı | Visual Studio 2026 |
-| Uygulama türü | Windows Forms (.NET) |
-| Arayüz bileşenleri | DevExpress WinForms v26.1 (GridControl, LayoutControl, XtraReports vb.) |
+| Çatı | .NET 10, Windows Forms |
+| Arayüz bileşenleri | DevExpress WinForms v26.1 — RibbonControl, AccordionControl, GridControl, ChartControl, LookUpEdit, DateEdit, SpinEdit, XtraTabControl, SplitContainerControl, DXErrorProvider, XtraMessageBox, Printing |
 | Veritabanı | SQLite (dosya tabanlı) |
-| Veri erişimi | Entity Framework Core |
-| Yapay zekâ | [Kullanılan servis: ör. Google Gemini API] |
+| Veri erişimi | Entity Framework Core 10 |
+| Yapay zekâ | Google Gemini API (REST, `HttpClient`) + çevrimdışı kural tabanlı motor |
 | Sürüm kontrolü | Git & GitHub |
 
-> **Neden SQLite?** Proje, Apple Silicon bir Mac üzerinde sanal makinede çalışan Windows 11 (ARM64) ile geliştirilmektedir. SQL Server bu mimaride kurulamadığı için, föyde izin verilen veritabanlarından biri olan ve kurulum gerektirmeyen SQLite tercih edilmiştir.
+> **Neden SQLite?** Proje, Apple Silicon bir Mac üzerinde sanal makinede çalışan Windows 11 (ARM64) ile geliştirilmiştir. SQL Server bu mimaride kurulamadığı için, föyde izin verilen veritabanlarından biri olan ve kurulum gerektirmeyen SQLite tercih edilmiştir.
 
 ---
 
@@ -59,12 +103,29 @@ Uygulama bir sinema işletmesinin günlük ihtiyaçlarını karşılar:
 
 ```
 SinemaBiletSistemi/
-├── SinemaBiletSistemi.UI/          # Arayüz katmanı (DevExpress formları)
-├── SinemaBiletSistemi.Business/    # İş mantığı (servisler, doğrulama kuralları)
-├── SinemaBiletSistemi.DataAccess/  # Veri erişimi (DbContext, repository sınıfları)
-├── SinemaBiletSistemi.Entities/    # Varlık sınıfları (Film, Salon, Koltuk, Seans, Bilet, Musteri)
-└── docs/                           # Rapor, ER şeması ve ekran görüntüleri
+├── SinemaBiletSistemi.Entities/      # Varlık katmanı
+│   ├── BaseEntity.cs                 #   ortak ata sınıf (Id, OlusturmaTarihi)
+│   ├── Film, Salon, Koltuk, Seans, Musteri, Bilet
+│   ├── Enumlar.cs                    #   FilmTuru, YasSiniri, SalonTipi, KoltukTipi, BiletTuru
+│   └── KoltukPlaniUretici.cs         #   salon koltuk planı üretimi
+├── SinemaBiletSistemi.DataAccess/    # Veri erişim katmanı
+│   ├── SinemaDbContext.cs            #   EF Core: tablolar, ilişkiler, benzersiz indeksler
+│   └── Repositories/                 #   IRepository<T>, GenericRepository<T>, UnitOfWork
+├── SinemaBiletSistemi.Business/      # İş mantığı katmanı
+│   ├── Servisler/                    #   Film, Salon, Seans, Bilet, Musteri, Rapor servisleri
+│   ├── BiletTipleri.cs               #   soyut BiletTipi + Tam/Öğrenci/Çocuk/Engelli
+│   ├── YapayZeka/                    #   IOneriServisi, Gemini ve kural tabanlı motorlar
+│   ├── DogrulamaHatasi.cs            #   özel istisna sınıfı
+│   └── OrnekVeriOlusturucu.cs        #   ilk açılış örnek verileri
+└── SinemaBiletSistemi.UI/            # Arayüz katmanı (DevExpress)
+    ├── MainForm.cs                   #   Ribbon + gezinme menüsü + durum çubuğu
+    ├── Modules/                      #   her modülün ekranı (ModulTemel'den türer)
+    ├── Forms/                        #   ekleme/düzenleme pencereleri (DuzenlemeFormuTemel'den türer)
+    ├── Controls/                     #   KoltukHaritasiControl, KpiKarti (özel çizim kontrolleri)
+    └── Helpers/                      #   grid, grafik, mesaj yardımcıları
 ```
+
+Bağımlılık yönü: **UI → Business → DataAccess → Entities**. Arayüz katmanı veritabanına doğrudan erişmez; her işlem servisler üzerinden yapılır.
 
 ---
 
@@ -73,31 +134,30 @@ SinemaBiletSistemi/
 | Tablo | Açıklama |
 |---|---|
 | `Filmler` | Film bilgileri |
-| `Salonlar` | Salon adı ve kapasitesi |
-| `Koltuklar` | Salona bağlı koltuklar (sıra harfi, koltuk numarası) |
-| `Seanslar` | Film + salon + tarih/saat + fiyat |
+| `Salonlar` | Salon adı, tipi, sıra ve koltuk sayısı |
+| `Koltuklar` | Salona bağlı koltuklar (sıra harfi, numara, tip) |
+| `Seanslar` | Film + salon + başlangıç zamanı + fiyat |
 | `Musteriler` | Müşteri bilgileri |
-| `Biletler` | Seans + koltuk + müşteri + bilet türü + ödenen tutar |
+| `Biletler` | Seans + koltuk + müşteri + bilet türü + ödenen tutar + bilet kodu |
 
-**İlişkiler:**
-- Bir salonun birden çok koltuğu vardır.
-- Bir film birden çok seansta, bir salon da birden çok seansta yer alabilir.
-- Bir seansta birden çok bilet satılır, ancak her koltuk bir seans için yalnızca bir kez satılabilir.
-- Bir müşterinin birden çok bileti olabilir.
-
-ER şeması: `docs/er-diyagrami.png` *(eklenecek)*
+**İlişkiler ve kısıtlar:**
+- Salon **1–N** Koltuk (salon silinince koltukları da silinir)
+- Film **1–N** Seans, Salon **1–N** Seans (seansı olan film/salon silinemez)
+- Seans **1–N** Bilet, Koltuk **1–N** Bilet
+- Müşteri **1–N** Bilet (müşteri silinirse bilet "misafir" satış olarak kalır)
+- `Biletler (SeansId, KoltukId)` **benzersiz indeks** → bir seansta bir koltuk yalnızca bir kez satılabilir
+- `Koltuklar (SalonId, SiraHarfi, Numara)`, `Salonlar (Ad)`, `Musteriler (Telefon)` benzersiz
 
 ---
 
 ## 🚀 Kurulum ve Çalıştırma
 
 ### Gereksinimler
-- Windows 10/11
+- Windows 10/11 (x64 ya da ARM64)
 - Visual Studio 2026 (**.NET masaüstü geliştirme** iş yükü ile)
 - DevExpress WinForms v26.1 (deneme ya da lisanslı sürüm)
-- *(İsteğe bağlı)* Veritabanını görüntülemek için DB Browser for SQLite
 
-> SQLite dosya tabanlı olduğu için ayrı bir veritabanı sunucusu kurmaya gerek yoktur. Veritabanı dosyası (`sinema.db`) ilk çalıştırmada oluşturulur.
+> SQLite dosya tabanlı olduğu için ayrı bir veritabanı sunucusu kurmaya gerek yoktur.
 
 ### Adımlar
 
@@ -106,21 +166,19 @@ ER şeması: `docs/er-diyagrami.png` *(eklenecek)*
    git clone https://github.com/ebrarsude/SinemaBiletSistemi.git
    ```
 
-2. **Ayar dosyasını oluşturun:**
-   `appsettings.example.json` dosyasını kopyalayıp adını `appsettings.json` yapın. Ardından kendi yapay zekâ API anahtarınızı yazın.
-   > ⚠️ `appsettings.json` dosyası `.gitignore` ile repo dışında tutulur. API anahtarları, bağlantı dizeleri ve parolalar repoya yüklenmez.
+2. **Çözümü açın:** `SinemaBiletSistemi.sln` dosyasını Visual Studio 2026 ile açın.
 
-3. **Çözümü açın:**
-   `SinemaBiletSistemi.sln` dosyasını Visual Studio 2026 ile açın.
+3. **Çalıştırın:** `SinemaBiletSistemi.UI` başlangıç projesi olarak seçiliyken **F5**'e basın.
+   İlk çalıştırmada `sinema.db` veritabanı tablolarıyla birlikte otomatik oluşturulur ve örnek verilerle (12 film, 4 salon, 2 haftalık seans, 15 müşteri, satılmış biletler) doldurulur.
 
-4. **Veritabanını oluşturun:**
-   *Araçlar → NuGet Paket Yöneticisi → Paket Yöneticisi Konsolu* menüsünü açıp şu komutu çalıştırın:
-   ```powershell
-   Update-Database
-   ```
+4. *(İsteğe bağlı)* **Gemini yapay zekâsını etkinleştirin:**
+   - [Google AI Studio](https://aistudio.google.com/apikey) üzerinden ücretsiz bir API anahtarı alın.
+   - `appsettings.example.json` dosyasını kopyalayıp adını `appsettings.json` yapın ve anahtarınızı `ApiKey` alanına yazın.
+   - Uygulamayı yeniden derleyip çalıştırın; durum çubuğunda "Yapay zekâ: Google Gemini" yazacaktır.
 
-5. **Uygulamayı çalıştırın:**
-   `SinemaBiletSistemi.UI` projesini başlangıç projesi yapıp **F5** tuşuna basın.
+   > ⚠️ `appsettings.json` dosyası `.gitignore` ile repo dışında tutulur; API anahtarı hiçbir zaman GitHub'a yüklenmez. Anahtar girilmezse asistan çevrimdışı motorla çalışmaya devam eder.
+
+**Veritabanını sıfırlamak için:** Uygulama kapalıyken `SinemaBiletSistemi.UI\bin\Debug\net10.0-windows\sinema.db` dosyasını silin; bir sonraki açılışta yeniden oluşturulur.
 
 ---
 
@@ -128,32 +186,39 @@ ER şeması: `docs/er-diyagrami.png` *(eklenecek)*
 
 | Kavram | Projede kullanıldığı yer |
 |---|---|
-| Sınıflar ve nesneler | `Film`, `Salon`, `Koltuk`, `Seans`, `Bilet`, `Musteri` varlık sınıfları |
-| Kapsülleme | Property'lerde doğrulama (ör. bilet fiyatı negatif olamaz) |
-| Kalıtım | `BaseEntity` (Id, OlusturmaTarihi) → tüm varlıklar |
-| Çok biçimlilik | `BiletTuru` alt sınıflarında farklı fiyat hesaplama (`TamBilet`, `OgrenciBilet`) |
-| Soyut sınıf / Interface | `IRepository<T>`, `IOneriServisi` |
-| Generic yapılar | `GenericRepository<T>` |
-| Koleksiyonlar | `List<Koltuk>`, `Dictionary<string, Koltuk>` (koltuk haritası) |
-| İstisna yönetimi | Veritabanı ve API çağrılarında `try/catch` ile kullanıcıya anlamlı mesajlar |
-| Katmanlı mimari | Arayüz — iş mantığı — veri erişimi ayrımı |
+| **Sınıflar ve nesneler** | `Film`, `Salon`, `Koltuk`, `Seans`, `Bilet`, `Musteri` varlık sınıfları; her ekran ve servis bir sınıftır |
+| **Kapsülleme** | İş kuralları servislerde gizlidir (ör. `SeansServisi.CakismaKontrolu` private); `KoltukHaritasiControl` seçimi dışarıya yalnızca okunabilir koleksiyon olarak verir |
+| **Kalıtım** | `BaseEntity` → tüm varlıklar; `ModulTemel` → 8 modül ekranı; `DuzenlemeFormuTemel` → 4 düzenleme penceresi; `DogrulamaHatasi : Exception` |
+| **Çok biçimlilik** | Soyut `BiletTipi` sınıfı; `TamBilet`, `OgrenciBileti`, `CocukBileti`, `EngelliBileti` kendi indirimini ve kuralını (`override`) uygular. `IOneriServisi`'nin iki farklı uygulaması (Gemini / kural tabanlı) aynı ekrandan kullanılır |
+| **Soyut sınıf / Arayüz** | `BiletTipi`, `ModulTemel`, `DuzenlemeFormuTemel` (abstract); `IRepository<T>`, `IOneriServisi` (interface) |
+| **Generic yapılar** | `IRepository<T>`, `GenericRepository<T>`, `Secenek<T>`, `GridYardimcisi.SeciliSatir<T>()` |
+| **Koleksiyonlar ve LINQ** | `List<>`, `Dictionary<>`, `HashSet<>`; raporlarda gruplama ve toplama |
+| **İstisna yönetimi** | İş kuralı ihlalleri `DogrulamaHatasi` ile bildirilir, ilgili giriş kutusu kırmızıyla işaretlenir; beklenmeyen hatalar yakalanıp mesajla gösterilir |
+| **Tasarım kalıpları** | Repository, Unit of Work, Factory (`OneriServisiFabrikasi`) |
 
 ---
 
 ## 🤖 Yapay Zekâ Kullanımı
 
-- **Uygulama özelliği olarak:** [Servis adı] ile film öneri asistanı. Kullanıcının yazdığı tercihler (ör. *"aksiyon seviyorum, 2 saatten kısa olsun"*) ve vizyondaki filmler modele gönderilir; model uygun filmleri gerekçesiyle önerir.
-- **Geliştirme sürecinde:** [Kod yardımı için kullanılan yapay zekâ araçları ve hangi amaçla kullanıldıkları]
+- **Uygulama özelliği olarak:** Google Gemini API ile film öneri asistanı. Vizyondaki filmler (tür, süre, yaş sınırı, puan, konu) ve önümüzdeki 3 günün boş koltuklu seansları, kullanıcının isteğiyle birlikte modele gönderilir. Modelden yalnızca bu listedeki filmlerden, yaş sınırına uygun öneri yapması istenir. Anahtar yoksa ya da servis yanıt vermezse kural tabanlı motor devreye girer.
+- **Geliştirme sürecinde:** Proje geliştirilirken Claude (Anthropic) yapay zekâ asistanından kurulum adımları, mimari tasarım ve kod yazımında yardım alınmıştır. Üretilen kodlar incelenmiş, çalıştırılarak test edilmiş ve ihtiyaca göre düzenlenmiştir.
 
 ---
 
 ## 📸 Ekran Görüntüleri
 
-*(Uygulama geliştikçe eklenecek)*
+<!-- Ekran görüntüleri docs/ klasörüne eklendikçe aşağıdaki satırların başındaki yorum işaretleri kaldırılacak -->
+<!--
+| Ana Sayfa | Bilet Satışı |
+|---|---|
+| ![](docs/ana-sayfa.png) | ![](docs/bilet-satisi.png) |
 
-| Ana ekran | Koltuk seçimi | Raporlar |
-|---|---|---|
-| ![](docs/ekran-ana.png) | ![](docs/ekran-koltuk.png) | ![](docs/ekran-rapor.png) |
+| Raporlar | Yapay Zekâ Asistanı |
+|---|---|
+| ![](docs/raporlar.png) | ![](docs/asistan.png) |
+-->
+
+*Ekran görüntüleri eklenecek.*
 
 ---
 
@@ -161,15 +226,15 @@ ER şeması: `docs/er-diyagrami.png` *(eklenecek)*
 
 | Gereksinim | Durum |
 |---|---|
-| Visual Studio & C# ile Windows Forms uygulaması | 🚧 |
-| DevExpress arayüz bileşenleri | 🚧 |
-| Access dışında bir veritabanı (SQLite) | 🚧 |
-| Birden fazla ilişkili tablo | 🚧 |
-| CRUD işlemleri (ekle / listele / güncelle / sil) | 🚧 |
-| Girdi doğrulama ve anlamlı hata mesajları | 🚧 |
-| OOP kavramları ve katmanlı yapı | 🚧 |
-| Raporlama / dışa aktarma | 🚧 |
-| Yapay zekâ entegrasyonu | 🚧 |
+| Visual Studio & C# ile Windows Forms uygulaması | ✅ |
+| DevExpress arayüz bileşenleri | ✅ |
+| Access dışında bir veritabanı (SQLite) | ✅ |
+| Birden fazla ilişkili tablo (6 tablo) | ✅ |
+| CRUD işlemleri (ekle / listele / güncelle / sil) | ✅ |
+| Girdi doğrulama ve anlamlı hata mesajları | ✅ |
+| OOP kavramları ve katmanlı yapı | ✅ |
+| Raporlama / dışa aktarma (Excel, PDF, yazdırma) | ✅ |
+| Yapay zekâ entegrasyonu | ✅ |
 | GitHub: düzenli commit geçmişi ve README | ✅ |
 | Gizli bilgilerin `.gitignore` ile hariç tutulması | ✅ |
 
