@@ -1,0 +1,150 @@
+using System.Drawing.Drawing2D;
+using SinemaBiletSistemi.Entities;
+
+namespace SinemaBiletSistemi.UI.Helpers
+{
+    /// <summary>
+    /// Uygulamanın ortak renkleri ve kodla çizilen film afişi.
+    /// Giriş ekranı ve ana sayfa aynı afiş çizimini kullanır; böylece görünüm her yerde tutarlıdır.
+    /// </summary>
+    public static class Tema
+    {
+        public static readonly Color Vurgu = Color.FromArgb(200, 36, 64);
+        public static readonly Color VurguKoyu = Color.FromArgb(150, 22, 48);
+        public static readonly Color Gece = Color.FromArgb(24, 22, 48);
+        public static readonly Color Mor = Color.FromArgb(86, 44, 140);
+
+        /// <summary>Saate göre selamlama: Günaydın / İyi günler / İyi akşamlar / İyi geceler.</summary>
+        public static string Selamlama()
+        {
+            int saat = DateTime.Now.Hour;
+            return saat switch
+            {
+                >= 5 and < 12 => "Günaydın",
+                >= 12 and < 18 => "İyi günler",
+                >= 18 and < 23 => "İyi akşamlar",
+                _ => "İyi geceler"
+            };
+        }
+
+        /// <summary>Her film türü için afiş renk geçişi (üst renk, alt renk).</summary>
+        public static (Color Ust, Color Alt) TurRenkleri(FilmTuru tur) => tur switch
+        {
+            FilmTuru.Aksiyon => (Color.FromArgb(232, 76, 52), Color.FromArgb(110, 18, 32)),
+            FilmTuru.Animasyon => (Color.FromArgb(255, 186, 60), Color.FromArgb(226, 84, 70)),
+            FilmTuru.BilimKurgu => (Color.FromArgb(52, 140, 232), Color.FromArgb(28, 26, 96)),
+            FilmTuru.Dram => (Color.FromArgb(140, 106, 190), Color.FromArgb(46, 36, 86)),
+            FilmTuru.Fantastik => (Color.FromArgb(170, 84, 220), Color.FromArgb(56, 26, 112)),
+            FilmTuru.Gerilim => (Color.FromArgb(88, 100, 116), Color.FromArgb(18, 22, 32)),
+            FilmTuru.Komedi => (Color.FromArgb(255, 208, 70), Color.FromArgb(240, 116, 46)),
+            FilmTuru.Korku => (Color.FromArgb(120, 26, 40), Color.FromArgb(14, 8, 14)),
+            FilmTuru.Macera => (Color.FromArgb(46, 184, 132), Color.FromArgb(18, 74, 88)),
+            FilmTuru.Romantik => (Color.FromArgb(244, 112, 160), Color.FromArgb(148, 38, 92)),
+            _ => (Color.FromArgb(96, 160, 120), Color.FromArgb(36, 68, 58))
+        };
+
+        /// <summary>Yaş sınırı rozetinin rengi (genel izleyici yeşil, 18+ kırmızı).</summary>
+        public static Color YasRengi(YasSiniri yas) => yas switch
+        {
+            YasSiniri.GenelIzleyici => Color.FromArgb(46, 160, 90),
+            YasSiniri.Yas7 => Color.FromArgb(46, 125, 230),
+            YasSiniri.Yas13 => Color.FromArgb(230, 150, 30),
+            YasSiniri.Yas15 => Color.FromArgb(226, 100, 40),
+            _ => Color.FromArgb(205, 40, 50)
+        };
+
+        /// <summary>
+        /// Film afişini verilen dikdörtgene çizer: türe göre renk geçişi, ışık halkaları,
+        /// alt kısımda film adı, sol üstte puan, sağ üstte yaş rozeti.
+        /// </summary>
+        public static void AfisCiz(Graphics g, RectangleF r, string ad, FilmTuru tur, double puan,
+                                   YasSiniri yas, float olcek = 1f, float koseYaricapi = 10f)
+        {
+            var (ust, alt) = TurRenkleri(tur);
+            using var sekil = Yuvarlak(r, koseYaricapi);
+
+            var eskiKirpma = g.Clip;
+            g.SetClip(sekil, CombineMode.Intersect);
+
+            using (var zemin = new LinearGradientBrush(r, ust, alt, 70f))
+                g.FillRectangle(zemin, r);
+
+            // Dekoratif ışık halkaları
+            using (var isik = new SolidBrush(Color.FromArgb(38, 255, 255, 255)))
+            {
+                g.FillEllipse(isik, r.Right - r.Width * 0.75f, r.Top - r.Width * 0.35f, r.Width * 1.1f, r.Width * 1.1f);
+                g.FillEllipse(isik, r.Left - r.Width * 0.45f, r.Top + r.Height * 0.38f, r.Width * 0.8f, r.Width * 0.8f);
+            }
+
+            // Film şeridi delikleri (sol kenar)
+            using (var delik = new SolidBrush(Color.FromArgb(55, 0, 0, 0)))
+            {
+                float d = 5 * olcek;
+                for (float y = r.Top + 8 * olcek; y < r.Bottom - d; y += d * 2.4f)
+                    g.FillRectangle(delik, r.Left + 4 * olcek, y, d, d * 1.3f);
+            }
+
+            // Yazının okunması için alttan koyulaşan gölge
+            var altBolge = new RectangleF(r.Left, r.Top + r.Height * 0.45f, r.Width, r.Height * 0.55f + 1);
+            using (var golge = new LinearGradientBrush(altBolge, Color.FromArgb(0, 0, 0, 0), Color.FromArgb(170, 0, 0, 0), 90f))
+                g.FillRectangle(golge, altBolge);
+
+            // Film adı
+            using (var adFont = new Font("Segoe UI Semibold", Math.Max(7f, 13f * olcek)))
+            using (var beyaz = new SolidBrush(Color.White))
+            {
+                var bicim = new StringFormat
+                {
+                    Alignment = StringAlignment.Near,
+                    LineAlignment = StringAlignment.Far,
+                    Trimming = StringTrimming.EllipsisWord
+                };
+                var yaziAlani = new RectangleF(r.Left + 12 * olcek, r.Top + r.Height * 0.4f,
+                                               r.Width - 20 * olcek, r.Height * 0.6f - 10 * olcek);
+                g.DrawString(ad, adFont, beyaz, yaziAlani, bicim);
+            }
+
+            // Puan (sol üst)
+            using (var puanFont = new Font("Segoe UI Semibold", Math.Max(6.5f, 8.5f * olcek)))
+            using (var puanZemin = new SolidBrush(Color.FromArgb(120, 0, 0, 0)))
+            using (var sari = new SolidBrush(Color.FromArgb(255, 210, 70)))
+            {
+                string puanMetni = $"★ {puan:0.0}";
+                var boyut = g.MeasureString(puanMetni, puanFont);
+                var kutu = new RectangleF(r.Left + 12 * olcek, r.Top + 8 * olcek, boyut.Width + 6 * olcek, boyut.Height + 2 * olcek);
+                using (var kutuYolu = Yuvarlak(kutu, kutu.Height / 2))
+                    g.FillPath(puanZemin, kutuYolu);
+                g.DrawString(puanMetni, puanFont, sari, kutu.Left + 3 * olcek, kutu.Top + 1 * olcek);
+            }
+
+            // Yaş rozeti (sağ üst)
+            using (var yasFont = new Font("Segoe UI", Math.Max(6.5f, 8f * olcek), FontStyle.Bold))
+            using (var rozet = new SolidBrush(YasRengi(yas)))
+            using (var beyaz = new SolidBrush(Color.White))
+            using (var kenar = new Pen(Color.FromArgb(200, 255, 255, 255), 1.5f))
+            {
+                float cap = 26 * olcek;
+                var daire = new RectangleF(r.Right - cap - 8 * olcek, r.Top + 7 * olcek, cap, cap);
+                g.FillEllipse(rozet, daire);
+                g.DrawEllipse(kenar, daire);
+                string yasMetni = yas == YasSiniri.GenelIzleyici ? "G" : $"{(int)yas}+";
+                g.DrawString(yasMetni, yasFont, beyaz, daire,
+                    new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center });
+            }
+
+            g.Clip = eskiKirpma;
+        }
+
+        public static GraphicsPath Yuvarlak(RectangleF r, float yaricap)
+        {
+            float d = Math.Max(1f, Math.Min(yaricap * 2, Math.Min(r.Width, r.Height)));
+            var yol = new GraphicsPath();
+            yol.AddArc(r.X, r.Y, d, d, 180, 90);
+            yol.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+            yol.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
+            yol.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+            yol.CloseFigure();
+            return yol;
+        }
+    }
+}

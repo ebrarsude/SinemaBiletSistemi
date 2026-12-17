@@ -1,12 +1,15 @@
 using System.ComponentModel;
 using System.Drawing.Drawing2D;
 using System.Drawing.Text;
+using SinemaBiletSistemi.Business;
+using SinemaBiletSistemi.UI.Helpers;
 
 namespace SinemaBiletSistemi.UI.Controls
 {
     /// <summary>
     /// Giriş ekranının sol tarafındaki sinema salonu temalı afiş.
-    /// Üstte ışık saçan perde, ortada uygulama adı, altta perspektifli koltuk sıraları çizilir.
+    /// Üstte ışık saçan perde, ortada uygulama adı, "Bu hafta vizyonda" afişleri,
+    /// altta perspektifli koltuk sıraları çizilir.
     /// Tamamen kodla çizildiği için hiçbir resim dosyasına ihtiyaç duymaz.
     /// </summary>
     [DesignerCategory("")]
@@ -17,6 +20,14 @@ namespace SinemaBiletSistemi.UI.Controls
         private static readonly Color BosKoltuk = Color.FromArgb(78, 70, 120);
         private static readonly Color DoluKoltuk = Color.FromArgb(205, 52, 72);
         private static readonly Color SeciliKoltuk = Color.FromArgb(46, 170, 100);
+
+        /// <summary>Afiş olarak gösterilecek filmler (en fazla 3 tanesi çizilir).</summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        public List<VizyonFilmi> Filmler { get; set; } = new();
+
+        /// <summary>Afişlerin altındaki kısa özet (ör. "12 film vizyonda · bugün 16 seans").</summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        public string Ozet { get; set; } = "";
 
         public GirisAfisi()
         {
@@ -42,6 +53,7 @@ namespace SinemaBiletSistemi.UI.Controls
 
             PerdeCiz(g, alan);
             BaslikCiz(g, alan);
+            AfisleriCiz(g, alan);
             KoltuklariCiz(g, alan);
 
             using var altYaziFont = new Font("Segoe UI", 8.5f);
@@ -89,7 +101,7 @@ namespace SinemaBiletSistemi.UI.Controls
         private static void BaslikCiz(Graphics g, Rectangle alan)
         {
             float ortaX = alan.Width / 2f;
-            float logoY = alan.Height * 0.27f;
+            float logoY = alan.Height * 0.17f;
 
             // Yuvarlak logo zemini
             var daire = new RectangleF(ortaX - 32, logoY, 64, 64);
@@ -113,24 +125,68 @@ namespace SinemaBiletSistemi.UI.Controls
                 g.DrawLine(kesik, ortaX + 4, bilet.Top + 3, ortaX + 4, bilet.Bottom - 3);
 
             var ortala = new StringFormat { Alignment = StringAlignment.Center };
-            using var baslikFont = new Font("Segoe UI Semibold", 21f);
+            using var baslikFont = new Font("Segoe UI Semibold", 20f);
             using var altFont = new Font("Segoe UI", 10.5f);
             using var beyazFirca = new SolidBrush(Color.White);
             using var soluk = new SolidBrush(Color.FromArgb(190, 255, 255, 255));
 
-            float yaziY = logoY + 84;
-            g.DrawString("Sinema Bilet Sistemi", baslikFont, beyazFirca, new RectangleF(0, yaziY, alan.Width, 40), ortala);
-            g.DrawString("Bilet satış ve koltuk takip otomasyonu", altFont, soluk, new RectangleF(0, yaziY + 42, alan.Width, 24), ortala);
+            float yaziY = logoY + 78;
+            g.DrawString("Sinema Bilet Sistemi", baslikFont, beyazFirca, new RectangleF(0, yaziY, alan.Width, 38), ortala);
+            g.DrawString("Bilet satış ve koltuk takip otomasyonu", altFont, soluk, new RectangleF(0, yaziY + 38, alan.Width, 24), ortala);
+        }
+
+        /// <summary>"Bu hafta vizyonda" başlığı altında üç küçük film afişi.</summary>
+        private void AfisleriCiz(Graphics g, Rectangle alan)
+        {
+            var gosterilecek = Filmler.Take(3).ToList();
+            if (gosterilecek.Count == 0)
+                return;
+
+            float ust = alan.Height * 0.47f;
+            var ortala = new StringFormat { Alignment = StringAlignment.Center };
+            using (var etiketFont = new Font("Segoe UI", 8f, FontStyle.Bold))
+            using (var etiketFirca = new SolidBrush(Color.FromArgb(170, 255, 255, 255)))
+                g.DrawString("B U   H A F T A   V İ Z Y O N D A", etiketFont, etiketFirca,
+                    new RectangleF(0, ust, alan.Width, 16), ortala);
+
+            const float afisG = 96, afisY = 138, bosluk = 14;
+            float toplam = gosterilecek.Count * afisG + (gosterilecek.Count - 1) * bosluk;
+            float x = (alan.Width - toplam) / 2f;
+            float y = ust + 24;
+
+            for (int i = 0; i < gosterilecek.Count; i++)
+            {
+                var f = gosterilecek[i];
+                var r = new RectangleF(x + i * (afisG + bosluk), y, afisG, afisY);
+
+                // Afişin altında hafif gölge
+                using (var golgeYolu = Tema.Yuvarlak(new RectangleF(r.X + 2, r.Y + 4, r.Width, r.Height), 8))
+                using (var golge = new SolidBrush(Color.FromArgb(70, 0, 0, 0)))
+                    g.FillPath(golge, golgeYolu);
+
+                Tema.AfisCiz(g, r, f.Ad, f.Tur, f.Puan, f.YasSiniri, 0.72f, 8f);
+
+                using var cerceve = new Pen(Color.FromArgb(70, 255, 255, 255));
+                using var cerceveYolu = Tema.Yuvarlak(r, 8);
+                g.DrawPath(cerceve, cerceveYolu);
+            }
+
+            if (!string.IsNullOrEmpty(Ozet))
+            {
+                using var ozetFont = new Font("Segoe UI", 9f);
+                using var ozetFirca = new SolidBrush(Color.FromArgb(190, 255, 255, 255));
+                g.DrawString(Ozet, ozetFont, ozetFirca, new RectangleF(0, y + afisY + 10, alan.Width, 18), ortala);
+            }
         }
 
         /// <summary>
         /// Alta doğru büyüyen koltuk sıraları (perspektif). Bazı koltuklar dolu (kırmızı),
         /// bazıları seçili (yeşil) gösterilerek uygulamadaki koltuk haritası hatırlatılır.
         /// </summary>
-        private static void KoltuklariCiz(Graphics g, Rectangle alan)
+        private void KoltuklariCiz(Graphics g, Rectangle alan)
         {
-            const int siraSayisi = 5;
-            float y = alan.Height * 0.62f;
+            const int siraSayisi = 4;
+            float y = Filmler.Count > 0 ? alan.Height * 0.81f : alan.Height * 0.62f;
 
             // Hangi koltukların dolu / seçili çizileceği (sabit desen)
             int[][] dolu = { new[] { 2, 3 }, new[] { 5, 6, 9 }, new[] { 1, 4, 5 }, new[] { 7, 8 }, new[] { 2, 10 } };
@@ -139,7 +195,7 @@ namespace SinemaBiletSistemi.UI.Controls
             for (int sira = 0; sira < siraSayisi; sira++)
             {
                 int koltukSayisi = 9 + sira;
-                float olcek = 0.7f + sira * 0.1f;
+                float olcek = 0.55f + sira * 0.1f;
                 float koltukG = 22 * olcek;
                 float koltukY = 18 * olcek;
                 float bosluk = 6 * olcek;

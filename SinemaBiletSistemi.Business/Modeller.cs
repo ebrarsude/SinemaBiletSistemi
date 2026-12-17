@@ -171,4 +171,24 @@ namespace SinemaBiletSistemi.Business
         public string Durum => !Aktif ? "Pasif" : Kilitli ? "Kilitli" : "Aktif";
         public string Gosterim => BenMiyim ? $"{AdSoyad}  (siz)" : AdSoyad;
     }
+
+    /// <summary>Afiş kartlarında gösterilen vizyondaki film bilgisi.</summary>
+    public class VizyonFilmi
+    {
+        public int FilmId { get; set; }
+        public string Ad { get; set; } = "";
+        public FilmTuru Tur { get; set; }
+        public YasSiniri YasSiniri { get; set; }
+        public int SureDakika { get; set; }
+        public double Puan { get; set; }
+        public int BugunkuSeans { get; set; }
+        public DateTime? SiradakiSeans { get; set; }
+
+        public string TurAdi => Tur.Metin();
+        public string YasMetni => YasSiniri == YasSiniri.GenelIzleyici ? "G" : $"{(int)YasSiniri}+";
+        public string SureMetni => $"{SureDakika / 60} sa {SureDakika % 60:00} dk";
+        public string SeansMetni => SiradakiSeans.HasValue
+            ? $"Sıradaki: {SiradakiSeans.Value:HH:mm}  ·  bugün {BugunkuSeans} seans"
+            : BugunkuSeans > 0 ? "Bugünkü seanslar bitti" : "Bugün seans yok";
+    }
 }

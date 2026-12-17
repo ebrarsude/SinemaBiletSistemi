@@ -31,6 +31,7 @@ Uygulama bir sinema işletmesinin günlük ihtiyaçlarını karşılar:
 - Şifreler veritabanında açık metin olarak değil, **tuzlu PBKDF2-SHA256 özeti** olarak saklanır
 - **5 hatalı denemede hesap 5 dakika kilitlenir**; kalan deneme hakkı gösterilir
 - Şifreyi göster/gizle, Caps Lock uyarısı, "beni hatırla" (yalnızca kullanıcı adı saklanır), hatalı girişte pencere sallanır
+- Giriş ekranının solunda sinema salonu temalı afiş: perde, **bu hafta vizyondaki filmlerin afişleri** ve koltuk sıraları; sağda canlı saat ve saate göre selamlama
 - **Rol bazlı yetki:** *Yönetici* tüm ekranları kullanır; *Gişe Görevlisi* yalnızca Ana Sayfa, Bilet Satışı, Müşteriler ve Yapay Zekâ Asistanı'nı görür
 - Ribbon'dan **Şifre Değiştir** ve **Çıkış Yap** (giriş ekranına döner); girişte hoş geldin bildirimi ve son giriş zamanı
 - **Kullanıcılar** ekranı (yönetici): kullanıcı ekleme/düzenleme, aktif/pasif yapma, kilit açma. Sistemde her zaman en az bir aktif yönetici kalır
@@ -43,6 +44,8 @@ Uygulama bir sinema işletmesinin günlük ihtiyaçlarını karşılar:
 > İlk açılışta bu iki deneme hesabı otomatik oluşturulur. Giriş ekranının altındaki bağlantılara tıklayarak alanları otomatik doldurabilirsiniz.
 
 ### 🏠 Ana Sayfa (gösterge paneli)
+- Saate göre selamlama yapan renkli **karşılama bandı**, sıradaki seans kutusu ve "Bilet Sat" kısayolu
+- **Vizyondaki filmler** şeridi: türe göre renklendirilmiş, kodla çizilmiş film afişleri (puan, yaş rozeti, sıradaki seans saati)
 - Günün özet kartları: seans sayısı, satılan bilet, ciro, doluluk, vizyondaki film, müşteri sayısı
 - Son 7 günün ciro grafiği ve bilet türü dağılımı
 - Bugünün seansları ve doluluk oranları

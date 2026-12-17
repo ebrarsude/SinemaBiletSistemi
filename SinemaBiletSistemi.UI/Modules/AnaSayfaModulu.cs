@@ -38,12 +38,18 @@ namespace SinemaBiletSistemi.UI.Modules
         private readonly KpiKarti[] tumKartlar;
         private int kartSutunSayisi;
 
+        private readonly HosGeldinBandi bant;
+        private readonly FlowLayoutPanel afisSeridi;
+        private readonly GroupControl filmGrubu;
+
         private const int KartYuksekligi = 112;
         private const int EnAzGrafikYuksekligi = 270;
         private const int SeansAlaniYuksekligi = 290;
+        private const int BantYuksekligi = 158;
+        private const int FilmAlaniYuksekligi = FilmAfisiKarti.KartYuksekligi + 56;
 
         public AnaSayfaModulu(Action<string>? modulAc = null)
-            : base("Ana Sayfa", $"Hoş geldiniz, {Oturum.Aktif?.AdSoyad ?? "kullanıcı"}! Bugün {DateTime.Today.ToString("d MMMM yyyy, dddd", new CultureInfo("tr-TR"))}.")
+            : base("Ana Sayfa", "Günün özeti, vizyondaki filmler ve bugünün seansları.")
         {
             this.modulAc = modulAc;
 
@@ -55,6 +61,28 @@ namespace SinemaBiletSistemi.UI.Modules
                 Buton("Raporlar", Ikonlar.Rapor, () => this.modulAc?.Invoke("Raporlar"));
             Ayrac();
             Buton("Yenile", Ikonlar.Yenile, Yenile);
+
+            // ---------------- Karşılama bandı ----------------
+            bant = new HosGeldinBandi { Dock = DockStyle.Top, Height = BantYuksekligi };
+            bant.BiletSatTiklandi += (_, _) => this.modulAc?.Invoke("Bilet Satışı");
+
+            // ---------------- Vizyondaki filmler (afiş kartları) ----------------
+            afisSeridi = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                FlowDirection = FlowDirection.LeftToRight,
+                WrapContents = false,
+                AutoScroll = true,
+                BackColor = Color.Transparent,
+                Padding = new Padding(4, 6, 4, 0)
+            };
+            filmGrubu = new GroupControl
+            {
+                Text = "Vizyondaki Filmler  (bilet satmak için bir filme tıklayın)",
+                Dock = DockStyle.Top,
+                Height = FilmAlaniYuksekligi
+            };
+            filmGrubu.Controls.Add(afisSeridi);
 
             // ---------------- Özet kartları ----------------
             // Geniş ekranda 6 kart yan yana, dar ekranda 3x2 veya 2x3 düzene geçilir (KartlariDuzenle)
@@ -122,7 +150,11 @@ namespace SinemaBiletSistemi.UI.Modules
             sayfa.Controls.Add(grafikler);
             sayfa.Controls.Add(new Panel { Dock = DockStyle.Bottom, Height = 8, BackColor = Color.Transparent });
             sayfa.Controls.Add(seansGrubu);
+            sayfa.Controls.Add(new Panel { Dock = DockStyle.Top, Height = 8, BackColor = Color.Transparent });
+            sayfa.Controls.Add(filmGrubu);
+            sayfa.Controls.Add(new Panel { Dock = DockStyle.Top, Height = 6, BackColor = Color.Transparent });
             sayfa.Controls.Add(kartlar);
+            sayfa.Controls.Add(bant);
             sayfa.Controls.SetChildIndex(grafikler, 0);
 
             kaydirmaAlani = new XtraScrollableControl { AutoScroll = true };
@@ -140,7 +172,8 @@ namespace SinemaBiletSistemi.UI.Modules
             if (sutun != kartSutunSayisi)
                 KartlariDuzenle(sutun);
 
-            int enAzBoy = kartlar.Height + EnAzGrafikYuksekligi + SeansAlaniYuksekligi + 8;
+            int enAzBoy = BantYuksekligi + kartlar.Height + 6 + FilmAlaniYuksekligi + 8
+                          + EnAzGrafikYuksekligi + SeansAlaniYuksekligi + 8;
             int boy = Math.Max(kaydirmaAlani.ClientSize.Height, enAzBoy);
             if (sayfa.Height != boy)
                 sayfa.Height = boy;
@@ -165,6 +198,40 @@ namespace SinemaBiletSistemi.UI.Modules
             kartlar.Height = satir * KartYuksekligi;
             kartlar.ResumeLayout(true);
         }
+
+        /// <summary>Vizyondaki filmlerin afiş kartlarını oluşturur.</summary>
+        private void AfisleriYukle()
+        {
+            var filmler = raporServisi.VizyondakiFilmler();
+
+            afisSeridi.SuspendLayout();
+            foreach (Control eski in afisSeridi.Controls.Cast<Control>().ToList())
+            {
+                afisSeridi.Controls.Remove(eski);
+                eski.Dispose();
+            }
+
+            foreach (var film in filmler)
+            {
+                var kart = new FilmAfisiKarti { Film = film };
+                kart.Click += (_, _) => this.modulAc?.Invoke("Bilet Satışı");
+                afisIpucu.SetToolTip(kart, $"{film.Ad}\n{film.TurAdi} · {film.SureMetni} · {film.YasMetni}\n{film.SeansMetni}");
+                afisSeridi.Controls.Add(kart);
+            }
+
+            if (filmler.Count == 0)
+                afisSeridi.Controls.Add(new Label
+                {
+                    Text = "Vizyonda film yok. Filmler ekranından film ekleyebilirsiniz.",
+                    AutoSize = true,
+                    ForeColor = Color.Gray,
+                    Margin = new Padding(12)
+                });
+
+            afisSeridi.ResumeLayout();
+        }
+
+        private readonly ToolTip afisIpucu = new() { InitialDelay = 300 };
 
         private static KpiKarti Kart(TableLayoutPanel tablo, int sutun, string baslik, Color renk)
         {
@@ -195,8 +262,23 @@ namespace SinemaBiletSistemi.UI.Modules
             GrafikYardimcisi.VeriBagla(satisGrafigi, raporServisi.GunlukSatislar(bas, bit));
             GrafikYardimcisi.VeriBagla(turGrafigi, raporServisi.BiletTuruDagilimlari(bas, bit));
 
-            seansGrid.DataSource = seansServisi.Listele(DateTime.Today);
+            var bugunkuSeanslar = seansServisi.Listele(DateTime.Today);
+            seansGrid.DataSource = bugunkuSeanslar;
             seansView.BestFitColumns();
+
+            // Karşılama bandı
+            var oturum = Oturum.Aktif;
+            string ilkAd = (oturum?.AdSoyad ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "";
+            bant.Selam = string.IsNullOrEmpty(ilkAd) ? $"{Tema.Selamlama()}!" : $"{Tema.Selamlama()}, {ilkAd}!";
+            bant.AltYazi = $"{DateTime.Today.ToString("d MMMM yyyy, dddd", new CultureInfo("tr-TR"))}  ·  " +
+                           $"Bugün {ozet.BugunkuSeans} seans, {ozet.BugunSatilanBilet} bilet satıldı, doluluk %{ozet.BugunkuDolulukYuzde}.";
+            bant.SiradakiSeans = bugunkuSeanslar
+                .Where(x => x.SatisAcik && x.Bos > 0)
+                .OrderBy(x => x.Baslangic)
+                .FirstOrDefault();
+            bant.Invalidate();
+
+            AfisleriYukle();
         }
     }
 }

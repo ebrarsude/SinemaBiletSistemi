@@ -46,6 +46,19 @@ namespace SinemaBiletSistemi.UI.Controls
             using var dolgu = new SolidBrush(Color.White);
             using var kenar = new Pen(Color.FromArgb(225, 228, 235));
             g.FillPath(dolgu, yol);
+
+            // Sağ üst köşede kartın renginde yumuşak süs halkaları
+            var eskiKirpma = g.Clip;
+            g.SetClip(yol, CombineMode.Intersect);
+            using (var halka1 = new SolidBrush(Color.FromArgb(26, Vurgu)))
+            using (var halka2 = new SolidBrush(Color.FromArgb(16, Vurgu)))
+            {
+                float cap = Math.Min(kart.Height * 1.1f, 120);
+                g.FillEllipse(halka1, kart.Right - cap * 0.62f, kart.Top - cap * 0.42f, cap, cap);
+                g.FillEllipse(halka2, kart.Right - cap * 0.95f, kart.Top - cap * 0.2f, cap, cap);
+            }
+            g.Clip = eskiKirpma;
+
             g.DrawPath(kenar, yol);
 
             // Sol renkli şerit

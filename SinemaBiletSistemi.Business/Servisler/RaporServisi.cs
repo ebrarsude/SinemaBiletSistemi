@@ -50,6 +50,47 @@ namespace SinemaBiletSistemi.Business.Servisler
             };
         }
 
+        /// <summary>
+        /// Ana sayfa ve giriş ekranındaki film afişleri için vizyondaki filmler.
+        /// Bugün seansı olanlar önce, sonra puana göre sıralanır.
+        /// </summary>
+        public List<VizyonFilmi> VizyondakiFilmler(int enFazla = 12)
+        {
+            using var uow = new UnitOfWork();
+            var bugun = DateTime.Today;
+            var yarin = bugun.AddDays(1);
+            var simdi = DateTime.Now;
+
+            var filmler = uow.Filmler.Listele(f => f.VizyondaMi && f.VizyonTarihi <= bugun);
+            var bugunkuSeanslar = uow.Seanslar.Listele(s => s.BaslangicZamani >= bugun && s.BaslangicZamani < yarin);
+
+            return filmler
+                .Select(f =>
+                {
+                    var seanslar = bugunkuSeanslar.Where(s => s.FilmId == f.Id).ToList();
+                    var siradaki = seanslar
+                        .Where(s => s.BaslangicZamani.AddMinutes(BiletServisi.SatisKapanisDakika) >= simdi)
+                        .OrderBy(s => s.BaslangicZamani)
+                        .FirstOrDefault();
+                    return new VizyonFilmi
+                    {
+                        FilmId = f.Id,
+                        Ad = f.Ad,
+                        Tur = f.Tur,
+                        YasSiniri = f.YasSiniri,
+                        SureDakika = f.SureDakika,
+                        Puan = f.Puan,
+                        BugunkuSeans = seanslar.Count,
+                        SiradakiSeans = siradaki?.BaslangicZamani
+                    };
+                })
+                .OrderByDescending(v => v.SiradakiSeans.HasValue)
+                .ThenByDescending(v => v.BugunkuSeans > 0)
+                .ThenByDescending(v => v.Puan)
+                .Take(enFazla)
+                .ToList();
+        }
+
         public List<GunlukSatis> GunlukSatislar(DateTime baslangic, DateTime bitis)
         {
             var (bas, bit) = Aralik(baslangic, bitis);
