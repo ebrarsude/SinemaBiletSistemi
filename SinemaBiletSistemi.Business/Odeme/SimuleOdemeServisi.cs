@@ -7,7 +7,8 @@ namespace SinemaBiletSistemi.Business.Odeme
     /// Yine de gerçek bir ödeme sayfasındaki kontroller yapılır:
     ///  • Kart numarası Luhn algoritmasıyla doğrulanır
     ///  • Son kullanma tarihi geçmiş olamaz, CVV 3 (Amex'te 4) haneli olmalı
-    ///  • Sonu 0002 ile biten kartlar "bakiye yetersiz" ile reddedilir (hata senaryosunu denemek için)
+    ///  • Sonu 0002 ile biten geçerli kartlar "yetersiz bakiye", 0119 ile bitenler "internet alışverişine kapalı"
+    ///    nedeniyle reddedilir (OdemeReddiHatasi) — ret senaryosunu denemek için
     /// </summary>
     public sealed class SimuleOdemeServisi : IOdemeServisi
     {
@@ -41,8 +42,13 @@ namespace SinemaBiletSistemi.Business.Odeme
             if (cvv.Length != cvvUzunlugu || cvv.Length != (kart.Cvv ?? "").Trim().Length)
                 throw new DogrulamaHatasi($"Güvenlik kodu (CVV) {cvvUzunlugu} haneli olmalı.", nameof(KartBilgisi.Cvv));
 
+            // Banka reddi senaryoları (test için): numara doğru olsa bile ödeme onaylanmaz
             if (numara.EndsWith("0002"))
-                throw new DogrulamaHatasi("Bankanız işlemi onaylamadı: kart bakiyesi yetersiz.", nameof(KartBilgisi.KartNumarasi));
+                throw new OdemeReddiHatasi("Yetersiz bakiye",
+                    $"Kartınızın bakiyesi bu işlem için yetersiz ({tutar:c2}).\nKartınızdan herhangi bir tutar çekilmedi.");
+            if (numara.EndsWith("0119"))
+                throw new OdemeReddiHatasi("Kart internet alışverişine kapalı",
+                    "Kartınız internet alışverişine kapalı görünüyor. Bankanızın uygulamasından açabilir ya da başka bir kart deneyebilirsiniz.\nKartınızdan herhangi bir tutar çekilmedi.");
 
             return new OdemeSonucu
             {

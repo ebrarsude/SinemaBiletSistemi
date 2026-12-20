@@ -390,7 +390,7 @@ namespace SinemaBiletSistemi.UI.Forms
             var demoNotu = duzen.BilgiSatiri(
                 $"Bu bir ders projesi için hazırlanmış örnek (simülasyon) ödeme ekranıdır: gerçek ödeme alınmaz, kart bilgileri " +
                 $"hiçbir yere kaydedilmez. Denemek için {SimuleOdemeServisi.TestKarti} kartını, ileri bir son kullanma tarihini " +
-                "ve herhangi 3 haneli CVV'yi kullanabilirsiniz. Sonu 0002 ile biten kart reddedilir.", 66);
+                "ve herhangi 3 haneli CVV'yi kullanabilirsiniz. 4000 0000 0000 0002 kartı \"yetersiz bakiye\" ile reddedilir.", 66);
             demoNotu.Appearance.ForeColor = Color.FromArgb(110, 116, 130);
 
             var odeButonu = duzen.GenisSatir(AnaButon($"{tutar:c2}  Öde"), 50);
@@ -478,6 +478,31 @@ namespace SinemaBiletSistemi.UI.Forms
                         new KartBilgisi { KartSahibi = txtKartSahibi.Text, KartNumarasi = txtKartNo.Text, SonKullanma = txtSkt.Text, Cvv = txtCvv.Text });
 
                     BiletAdimi(sonuc);
+                }
+                catch (OdemeReddiHatasi ret)
+                {
+                    // Banka reddetti: müşteriye ne yapmak istediğini sor
+                    using var pencere = new OdemeReddiFormu(ret.Neden, ret.Message, tutar);
+                    pencere.ShowDialog(this);
+                    switch (pencere.Secim)
+                    {
+                        case OdemeReddiFormu.Secenek.KoltuklariDegistir:
+                            KoltukAdimi(seans);
+                            break;
+                        case OdemeReddiFormu.Secenek.Vazgec:
+                            FilmAdimi();
+                            break;
+                        default:
+                            // Başka kart: kart alanlarını temizle, iletişim bilgileri kalsın
+                            txtKartNo.Text = "";
+                            txtSkt.Text = "";
+                            txtCvv.Text = "";
+                            onizleme.Numara = "";
+                            onizleme.SonKullanma = "";
+                            onizleme.Invalidate();
+                            txtKartNo.Focus();
+                            break;
+                    }
                 }
                 catch (DogrulamaHatasi ex)
                 {
