@@ -23,6 +23,7 @@ namespace SinemaBiletSistemi.UI.Modules
         private readonly RaporServisi raporServisi = new();
         private readonly SeansServisi seansServisi = new();
         private readonly Action<string>? modulAc;
+        private readonly Action<int>? filmIcinBiletSat;
 
         private readonly KpiKarti kartSeans, kartBilet, kartCiro, kartDoluluk, kartFilm, kartMusteri;
         private readonly ChartControl satisGrafigi;
@@ -48,10 +49,11 @@ namespace SinemaBiletSistemi.UI.Modules
         private const int BantYuksekligi = 158;
         private const int FilmAlaniYuksekligi = FilmAfisiKarti.KartYuksekligi + 56;
 
-        public AnaSayfaModulu(Action<string>? modulAc = null)
+        public AnaSayfaModulu(Action<string>? modulAc = null, Action<int>? filmIcinBiletSat = null)
             : base("Ana Sayfa", "Günün özeti, vizyondaki filmler ve bugünün seansları.")
         {
             this.modulAc = modulAc;
+            this.filmIcinBiletSat = filmIcinBiletSat;
 
             Buton("Bilet Sat", Ikonlar.Bilet, () => this.modulAc?.Invoke("Bilet Satışı"), "Bilet satış ekranını açar.");
             // Kısayollar yalnızca kullanıcının yetkisi olan ekranlar için gösterilir
@@ -214,7 +216,14 @@ namespace SinemaBiletSistemi.UI.Modules
             foreach (var film in filmler)
             {
                 var kart = new FilmAfisiKarti { Film = film };
-                kart.Click += (_, _) => this.modulAc?.Invoke("Bilet Satışı");
+                int filmId = film.FilmId;
+                kart.Click += (_, _) =>
+                {
+                    if (filmIcinBiletSat != null)
+                        filmIcinBiletSat(filmId);
+                    else
+                        this.modulAc?.Invoke("Bilet Satışı");
+                };
                 afisIpucu.SetToolTip(kart, $"{film.Ad}\n{film.TurAdi} · {film.SureMetni} · {film.YasMetni}\n{film.SeansMetni}");
                 afisSeridi.Controls.Add(kart);
             }

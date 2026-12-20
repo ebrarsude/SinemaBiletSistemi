@@ -281,7 +281,7 @@ namespace SinemaBiletSistemi.UI
             "Raporlar" => new RaporlarModulu(),
             "Yapay Zekâ Asistanı" => new AsistanModulu(oneriServisi),
             "Kullanıcılar" => new KullanicilarModulu(),
-            _ => new AnaSayfaModulu(ModulAc)
+            _ => new AnaSayfaModulu(ModulAc, BiletSatisiAc)
         };
 
         /// <summary>Başlığı verilen modülü açar (ana sayfadaki kısayol butonları kullanır).</summary>
@@ -297,6 +297,21 @@ namespace SinemaBiletSistemi.UI
             // Kısayol butonu açık ekranın içinde olduğundan, ekran değişimini olay bittikten sonra yap
             if (modul != null)
                 BeginInvoke(new Action(() => ModulAc(modul)));
+        }
+
+        /// <summary>Bilet satış ekranını, verilen film seçili olarak açar (ana sayfadaki afişler kullanır).</summary>
+        private void BiletSatisiAc(int filmId)
+        {
+            var modul = Moduller.FirstOrDefault(m => m.Ekran == Ekran.BiletSatisi);
+            if (modul == null)
+                return;
+
+            BeginInvoke(new Action(() =>
+            {
+                ModulAc(modul);
+                if (icerikPaneli.Controls.Count > 0 && icerikPaneli.Controls[0] is BiletSatisModulu satis)
+                    satis.FilmSec(filmId);
+            }));
         }
 
         private void ModulAc(Modul modul)

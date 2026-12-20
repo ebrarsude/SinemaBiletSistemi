@@ -69,6 +69,8 @@ Uygulama bir sinema işletmesinin günlük ihtiyaçlarını karşılar:
 - Salon tipine göre önerilen fiyat, otomatik hesaplanan bitiş saati
 
 ### 🎟️ Bilet Satışı
+- Adım adım satış: **gün → film → seans → koltuk**; üstteki film kutusunda o gün oynayan filmler ve seans sayıları listelenir
+- Ana sayfadaki bir film afişine tıklayınca satış ekranı o film ve satışa açık ilk seans günüyle açılır
 - Sinema salonu görünümünde **özel çizilmiş koltuk haritası** (perde, sıra harfleri, koridor)
 - Boş / dolu / seçili / VIP / engelli koltuklar farklı renklerde; üzerine gelince fiyat bilgisi
 - Tek seferde en fazla 10 koltuk; bilet türü (Tam, Öğrenci, Çocuk, Engelli) ve müşteri seçimi

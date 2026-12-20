@@ -38,10 +38,14 @@ namespace SinemaBiletSistemi.UI.Modules
         private readonly LabelControl lblToplam;
         private readonly SimpleButton btnSat;
 
+        private readonly ComboBoxEdit cmbFilm;
+        private int? seciliFilmId;
+        private bool filmListesiDolduruluyor;
+
         private SeansSatiri? seciliSeans;
 
         public BiletSatisModulu()
-            : base("Bilet Satışı", "Bir seans seçin, koltuk haritasından boş koltuklara tıklayın ve satışı tamamlayın. Dolu koltuğa tıklayarak bileti iptal edebilirsiniz.")
+            : base("Bilet Satışı", "1) Üstten günü ve filmi seçin  2) Soldan seansı seçin  3) Haritadan boş koltuklara tıklayın  4) Satışı tamamlayın. Dolu koltuğa tıklayarak bileti iptal edebilirsiniz.")
         {
             dtGun = AracEkle(new DateEdit { DateTime = DateTime.Today }, 170, "Gün:");
             dtGun.Properties.DisplayFormat.FormatType = FormatType.DateTime;
@@ -50,6 +54,19 @@ namespace SinemaBiletSistemi.UI.Modules
             Buton("◀", Ikonlar.Seans, () => dtGun.DateTime = dtGun.DateTime.Date.AddDays(-1)).Width = 46;
             Buton("Bugün", Ikonlar.Seans, () => dtGun.DateTime = DateTime.Today);
             Buton("▶", Ikonlar.Seans, () => dtGun.DateTime = dtGun.DateTime.Date.AddDays(1)).Width = 46;
+            Ayrac();
+
+            // Film seçimi: önce film, sonra o filmin seansı, sonra koltuk
+            cmbFilm = AracEkle(new ComboBoxEdit(), 230, "Film:");
+            cmbFilm.Properties.TextEditStyle = TextEditStyles.DisableTextEditor;
+            cmbFilm.Properties.DropDownRows = 14;
+            cmbFilm.SelectedIndexChanged += (_, _) =>
+            {
+                if (filmListesiDolduruluyor)
+                    return;
+                seciliFilmId = (cmbFilm.SelectedItem as Secenek<int?>)?.Deger;
+                GuvenliCalistir(Yenile);
+            };
             Ayrac();
             Buton("Yenile", Ikonlar.Yenile, Yenile);
 
@@ -166,7 +183,12 @@ namespace SinemaBiletSistemi.UI.Modules
 
             lkMusteri.Properties.DataSource = musteriServisi.Listele();
 
-            var seanslar = seansServisi.Listele(dtGun.DateTime.Date);
+            var gununSeanslari = seansServisi.Listele(dtGun.DateTime.Date);
+            FilmListesiniDoldur(gununSeanslari);
+
+            var seanslar = seciliFilmId.HasValue
+                ? gununSeanslari.Where(s => s.FilmId == seciliFilmId.Value).ToList()
+                : gununSeanslari;
             seansGrid.DataSource = seanslar;
 
             if (seciliId.HasValue && seanslar.Any(s => s.Id == seciliId.Value))
@@ -177,6 +199,62 @@ namespace SinemaBiletSistemi.UI.Modules
             SeansSecildi();
         }
 
+        /// <summary>
+        /// Ana sayfadaki afişe tıklanınca çağrılır: filmi seçer ve o filmin satışa açık
+        /// seansı olan ilk günü (bugünden başlayarak 2 hafta içinde) gösterir.
+        /// </summary>
+        public void FilmSec(int filmId) => GuvenliCalistir(() =>
+        {
+            seciliFilmId = filmId;
+            DateTime gun = DateTime.Today;
+            for (int i = 0; i < 14; i++)
+            {
+                var aday = DateTime.Today.AddDays(i);
+                if (seansServisi.Listele(aday, filmId).Any(s => s.SatisAcik))
+                {
+                    gun = aday;
+                    break;
+                }
+            }
+
+            if (dtGun.DateTime.Date != gun)
+                dtGun.DateTime = gun;   // EditValueChanged → Yenile
+            else if (IsHandleCreated)
+                Yenile();
+        });
+
+        /// <summary>Film kutusunu seçilen gündeki filmlerle doldurur ("Tüm filmler" + her film ve seans sayısı).</summary>
+        private void FilmListesiniDoldur(List<SeansSatiri> gununSeanslari)
+        {
+            filmListesiDolduruluyor = true;
+            try
+            {
+                var secenekler = new List<Secenek<int?>> { new(null, $"Tüm filmler ({gununSeanslari.Count} seans)") };
+                secenekler.AddRange(gununSeanslari
+                    .GroupBy(s => new { s.FilmId, s.FilmAdi })
+                    .OrderBy(g => g.Key.FilmAdi)
+                    .Select(g => new Secenek<int?>(g.Key.FilmId, $"{g.Key.FilmAdi} ({g.Count()} seans)")));
+
+                // Seçili film o gün oynamıyorsa yine de listede görünsün (0 seans)
+                if (seciliFilmId.HasValue && secenekler.All(x => x.Deger != seciliFilmId))
+                {
+                    string ad = seansServisi.Listele(null, seciliFilmId).FirstOrDefault()?.FilmAdi ?? "Seçili film";
+                    secenekler.Add(new Secenek<int?>(seciliFilmId, $"{ad} (bu gün seans yok)"));
+                }
+
+                cmbFilm.Properties.Items.BeginUpdate();
+                cmbFilm.Properties.Items.Clear();
+                foreach (var secenek in secenekler)
+                    cmbFilm.Properties.Items.Add(secenek);
+                cmbFilm.Properties.Items.EndUpdate();
+                cmbFilm.SelectedItem = secenekler.First(x => x.Deger == seciliFilmId);
+            }
+            finally
+            {
+                filmListesiDolduruluyor = false;
+            }
+        }
+
         private void SeansSecildi()
         {
             seciliSeans = GridYardimcisi.SeciliSatir<SeansSatiri>(seansView);
@@ -184,7 +262,9 @@ namespace SinemaBiletSistemi.UI.Modules
             if (seciliSeans == null)
             {
                 lblFilm.Text = "Seans seçilmedi";
-                lblSeansBilgi.Text = "Bu gün için seans yok ya da seçim yapılmadı.";
+                lblSeansBilgi.Text = seciliFilmId.HasValue
+                    ? "Seçilen film bu gün oynamıyor. Üstten başka bir gün ya da \"Tüm filmler\" seçin."
+                    : "Bu gün için seans yok ya da seçim yapılmadı.";
                 harita.Yukle(Array.Empty<KoltukDurum>());
                 return;
             }
