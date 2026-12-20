@@ -1,0 +1,825 @@
+using System.ComponentModel;
+using System.Drawing.Drawing2D;
+using System.Drawing.Text;
+using System.Globalization;
+using DevExpress.Utils;
+using DevExpress.XtraEditors;
+using DevExpress.XtraEditors.Controls;
+using DevExpress.XtraEditors.DXErrorProvider;
+using SinemaBiletSistemi.Business;
+using SinemaBiletSistemi.Business.Odeme;
+using SinemaBiletSistemi.Business.Servisler;
+using SinemaBiletSistemi.Entities;
+using SinemaBiletSistemi.UI.Controls;
+using SinemaBiletSistemi.UI.Helpers;
+
+namespace SinemaBiletSistemi.UI.Forms
+{
+    /// <summary>
+    /// Müşteri modu (bilet kiosku). Müşteri şifresiz girer ve 5 adımda bilet alır:
+    /// 1) Film  2) Seans  3) Koltuk  4) Ödeme  5) Bilet.
+    /// Yönetim ekranlarına erişemez; dolu koltuklarda başka müşterilerin bilgileri gösterilmez.
+    /// </summary>
+    [DesignerCategory("")]
+    public class MusteriKioskFormu : XtraForm
+    {
+        private static readonly CultureInfo Tr = new("tr-TR");
+        private static readonly string[] AdimAdlari = { "Film", "Seans", "Koltuk", "Ödeme", "Bilet" };
+        private const int GosterilecekGunSayisi = 7;
+
+        private readonly SeansServisi seansServisi = new();
+        private readonly BiletServisi biletServisi = new();
+        private readonly RaporServisi raporServisi = new();
+        private readonly OnlineSatisServisi satisServisi = new();
+
+        private readonly KioskBasligi baslik;
+        private readonly PanelControl icerik;
+
+        // Seçimler
+        private VizyonFilmi? seciliFilm;
+        private SeansSatiri? seciliSeans;
+        private List<KoltukDurum> seciliKoltuklar = new();
+        private BiletTuru seciliTur = BiletTuru.Tam;
+        private DateTime seciliGun = DateTime.Today;
+
+        /// <summary>"Giriş ekranına dön" seçildiyse true; Program giriş ekranını yeniden açar.</summary>
+        public bool GiriseDon { get; private set; }
+
+        public MusteriKioskFormu()
+        {
+            Text = "Sinema Bilet Sistemi – Online Bilet";
+            IconOptions.SvgImage = Ikonlar.Getir(Ikonlar.Bilet);
+            StartPosition = FormStartPosition.CenterScreen;
+            Size = new Size(1280, 800);
+            MinimumSize = new Size(1080, 700);
+            WindowState = FormWindowState.Maximized;
+            Appearance.BackColor = Color.FromArgb(244, 245, 250);
+            Appearance.Options.UseBackColor = true;
+
+            baslik = new KioskBasligi { Dock = DockStyle.Top, Height = 84 };
+            baslik.CikisTiklandi += (_, _) =>
+            {
+                GiriseDon = true;
+                Close();
+            };
+
+            icerik = new PanelControl { Dock = DockStyle.Fill, BorderStyle = BorderStyles.NoBorder, Padding = new Padding(28, 18, 28, 18) };
+            icerik.Appearance.BackColor = Color.FromArgb(244, 245, 250);
+            icerik.Appearance.Options.UseBackColor = true;
+
+            Controls.Add(icerik);
+            Controls.Add(baslik);
+
+            Shown += (_, _) => Guvenli(FilmAdimi);
+        }
+
+        // ==================================================================
+        // 1) FİLM SEÇİMİ
+        // ==================================================================
+        private void FilmAdimi()
+        {
+            AdimaGec(0);
+            seciliFilm = null;
+            seciliSeans = null;
+            seciliKoltuklar = new();
+
+            // Önümüzdeki 7 günde satışa açık, boş koltuğu olan seansı bulunan filmler
+            var acikFilmIdleri = SatisaAcikSeanslar(null).Select(s => s.FilmId).ToHashSet();
+            var filmler = raporServisi.VizyondakiFilmler(100).Where(f => acikFilmIdleri.Contains(f.FilmId)).ToList();
+
+            var sayfa = Sayfa("Hangi filmi izlemek istersiniz?",
+                $"Önümüzdeki {GosterilecekGunSayisi} gün içinde vizyonda {filmler.Count} film var. Bir afişe tıklayın.");
+
+            var afisler = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                AutoScroll = true,
+                WrapContents = true,
+                BackColor = Color.Transparent,
+                Padding = new Padding(0, 6, 0, 0)
+            };
+            foreach (var film in filmler)
+            {
+                var kart = new FilmAfisiKarti { Film = film, Margin = new Padding(8, 6, 14, 10) };
+                kart.Click += (_, _) => Guvenli(() => SeansAdimi(film));
+                afisler.Controls.Add(kart);
+            }
+            if (filmler.Count == 0)
+                afisler.Controls.Add(BilgiEtiketi("Şu anda satışa açık seans bulunmuyor. Lütfen daha sonra tekrar deneyin."));
+
+            sayfa.Controls.Add(afisler);
+            afisler.BringToFront();
+            SayfayiGoster(sayfa);
+        }
+
+        // ==================================================================
+        // 2) SEANS SEÇİMİ
+        // ==================================================================
+        private void SeansAdimi(VizyonFilmi film)
+        {
+            AdimaGec(1);
+            seciliFilm = film;
+            seciliSeans = null;
+            seciliKoltuklar = new();
+
+            var seanslar = SatisaAcikSeanslar(film.FilmId);
+            var gunler = seanslar.Select(s => s.Tarih).Distinct().OrderBy(d => d).ToList();
+            if (gunler.Count == 0)
+            {
+                Mesaj.Bilgi("Bu film için satışa açık seans kalmadı.");
+                FilmAdimi();
+                return;
+            }
+            if (!gunler.Contains(seciliGun))
+                seciliGun = gunler[0];
+
+            var sayfa = Sayfa(film.Ad, $"{film.TurAdi}  ·  {film.SureMetni}  ·  {YasAciklamasi(film.YasSiniri)}  ·  ★ {film.Puan:0.0}",
+                geri: ("← Filmler", FilmAdimi));
+
+            // Solda büyük afiş
+            var afis = new AfisCizimi { Film = film, Dock = DockStyle.Left, Width = 250 };
+
+            // Sağda gün ve seans seçimi
+            var sag = new PanelControl { Dock = DockStyle.Fill, BorderStyle = BorderStyles.NoBorder, Padding = new Padding(30, 0, 0, 0) };
+            sag.Appearance.BackColor = Color.Transparent;
+            sag.Appearance.Options.UseBackColor = true;
+
+            var gunBasligi = AraBaslik("Gün seçin");
+            var gunSeridi = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 76, BackColor = Color.Transparent, WrapContents = false, AutoScroll = true };
+            var seansBasligi = AraBaslik("Seans seçin");
+            var seansAlani = new FlowLayoutPanel { Dock = DockStyle.Fill, BackColor = Color.Transparent, AutoScroll = true };
+
+            void SeanslariGoster()
+            {
+                seansAlani.SuspendLayout();
+                foreach (Control c in seansAlani.Controls.Cast<Control>().ToList())
+                {
+                    seansAlani.Controls.Remove(c);
+                    c.Dispose();
+                }
+                foreach (var seans in seanslar.Where(s => s.Tarih == seciliGun).OrderBy(s => s.Baslangic))
+                {
+                    var buton = new SimpleButton
+                    {
+                        Size = new Size(200, 104),
+                        Margin = new Padding(0, 6, 14, 8),
+                        AllowHtmlDraw = DefaultBoolean.True,
+                        Cursor = Cursors.Hand,
+                        Text = $"<size=+9><b>{seans.Baslangic:HH:mm}</b></size><br>" +
+                               $"{seans.SalonAdi}  ·  {seans.SalonTipiAdi}<br>" +
+                               $"<color=#2E9E5A><b>{seans.Fiyat:c0}</b></color>  ·  <color=gray>{seans.Bos} boş koltuk</color>"
+                    };
+                    buton.Appearance.TextOptions.HAlignment = HorzAlignment.Center;
+                    buton.Appearance.Font = new Font("Segoe UI", 10f);
+                    buton.Click += (_, _) => Guvenli(() => KoltukAdimi(seans));
+                    seansAlani.Controls.Add(buton);
+                }
+                seansAlani.ResumeLayout();
+            }
+
+            foreach (var gun in gunler)
+            {
+                string ust = gun == DateTime.Today ? "Bugün" : gun == DateTime.Today.AddDays(1) ? "Yarın" : gun.ToString("dddd", Tr);
+                var gunButonu = new CheckButton
+                {
+                    Size = new Size(118, 62),
+                    Margin = new Padding(0, 4, 10, 4),
+                    GroupIndex = 1,
+                    Checked = gun == seciliGun,
+                    AllowHtmlDraw = DefaultBoolean.True,
+                    Cursor = Cursors.Hand,
+                    Text = $"<b>{ust}</b><br><size=+3>{gun.ToString("d MMM", Tr)}</size>"
+                };
+                gunButonu.Appearance.TextOptions.HAlignment = HorzAlignment.Center;
+                var buGun = gun;
+                gunButonu.CheckedChanged += (_, _) =>
+                {
+                    if (!gunButonu.Checked) return;
+                    seciliGun = buGun;
+                    SeanslariGoster();
+                };
+                gunSeridi.Controls.Add(gunButonu);
+            }
+            SeanslariGoster();
+
+            sag.Controls.Add(seansAlani);
+            sag.Controls.Add(seansBasligi);
+            sag.Controls.Add(gunSeridi);
+            sag.Controls.Add(gunBasligi);
+
+            sayfa.Controls.Add(sag);
+            sayfa.Controls.Add(afis);
+            sag.BringToFront();
+            SayfayiGoster(sayfa);
+        }
+
+        // ==================================================================
+        // 3) KOLTUK SEÇİMİ
+        // ==================================================================
+        private void KoltukAdimi(SeansSatiri seans)
+        {
+            AdimaGec(2);
+            seciliSeans = seans;
+            var film = seciliFilm!;
+
+            var sayfa = Sayfa("Koltuğunuzu seçin",
+                $"{seans.FilmAdi}  ·  {seans.SalonAdi} ({seans.SalonTipiAdi})  ·  {seans.Baslangic.ToString("d MMMM dddd, HH:mm", Tr)}",
+                geri: ("← Seanslar", () => SeansAdimi(film)));
+
+            var harita = new KoltukHaritasiControl
+            {
+                Dock = DockStyle.Fill,
+                SecimYapilabilir = true,
+                BosMetin = "Bu salonun koltuk planı bulunamadı.",
+                // Müşteri ekranında dolu koltukların sahibi gösterilmez
+                IpucuMetni = k => k.Dolu
+                    ? $"Koltuk {k.Kod}  •  dolu"
+                    : $"Koltuk {k.Kod}  •  {k.Tip.Metin()}\n{BiletServisi.KoltukFiyati(seans.Fiyat, seans.SalonTipi, k.Tip, seciliTur):c2}"
+            };
+            harita.Yukle(biletServisi.KoltukDurumlari(seans.Id));
+
+            seciliKoltuklar = new();
+
+            // ---- Sağ panel: bilet türü + seçilenler + toplam ----
+            var sagPanel = new GroupControl { Text = "Seçiminiz", Dock = DockStyle.Right, Width = 340 };
+            var duzen = new FormDuzeni(etiketGenisligi: 0) { Padding = new Padding(14, 10, 14, 10) };
+
+            var turSecimi = duzen.Satir("", new RadioGroup(), 150);
+            foreach (var tip in BiletTipi.Tumu)
+            {
+                string fiyat = BiletServisi.KoltukFiyati(seans.Fiyat, seans.SalonTipi, KoltukTipi.Normal, tip.Tur).ToString("c0");
+                turSecimi.Properties.Items.Add(new RadioGroupItem(tip.Tur, $"{tip.Ad}  —  {fiyat}"));
+            }
+            turSecimi.EditValue = seciliTur;
+            turSecimi.Properties.Appearance.Font = new Font("Segoe UI", 10f);
+
+            var turNotu = duzen.BilgiSatiri("Öğrenci ve engelli biletlerinde salona girişte belge istenir. " +
+                                            "VIP koltuklarda %25 fark uygulanır.", 46);
+            turNotu.Appearance.ForeColor = Color.Gray;
+
+            var secilenler = duzen.Satir("", new LabelControl { AutoSizeMode = LabelAutoSizeMode.None, AllowHtmlString = true }, 120);
+            secilenler.Appearance.TextOptions.VAlignment = VertAlignment.Top;
+            secilenler.Appearance.TextOptions.WordWrap = WordWrap.Wrap;
+            secilenler.Appearance.Font = new Font("Segoe UI", 10f);
+
+            var toplam = duzen.Satir("", new LabelControl { AutoSizeMode = LabelAutoSizeMode.None }, 40);
+            toplam.Appearance.Font = new Font("Segoe UI Semibold", 18f);
+            toplam.Appearance.ForeColor = Color.FromArgb(46, 140, 80);
+            toplam.Appearance.TextOptions.HAlignment = HorzAlignment.Far;
+
+            var devam = duzen.Satir("", AnaButon("Ödemeye Geç  →"), 50);
+            duzen.Bitir();
+            sagPanel.Controls.Add(duzen);
+
+            void Guncelle()
+            {
+                seciliTur = turSecimi.EditValue is BiletTuru t ? t : BiletTuru.Tam;
+                var liste = harita.SeciliKoltuklar.OrderBy(k => k.SiraHarfi).ThenBy(k => k.Numara).ToList();
+                if (liste.Count == 0)
+                {
+                    secilenler.Text = "<color=gray>Haritadan boş koltuklara tıklayın.<br>En fazla 10 koltuk seçebilirsiniz.</color>";
+                }
+                else
+                {
+                    secilenler.Text = $"<b>{liste.Count} koltuk:</b><br>" + string.Join("<br>", liste.Select(k =>
+                        $"{k.Kod}{(k.Tip == KoltukTipi.Normal ? "" : $" ({k.Tip.Metin()})")}  —  " +
+                        $"{BiletServisi.KoltukFiyati(seans.Fiyat, seans.SalonTipi, k.Tip, seciliTur):c2}"));
+                }
+                toplam.Text = $"Toplam: {satisServisi.Tutar(seans, liste, seciliTur):c2}";
+                devam.Enabled = liste.Count > 0;
+                harita.Invalidate();
+            }
+
+            harita.SecimDegisti += (_, _) => Guncelle();
+            turSecimi.SelectedIndexChanged += (_, _) => Guncelle();
+            devam.Click += (_, _) => Guvenli(() =>
+            {
+                var liste = harita.SeciliKoltuklar.OrderBy(k => k.SiraHarfi).ThenBy(k => k.Numara).ToList();
+                if (seciliTur == BiletTuru.Cocuk && (int)film.YasSiniri >= 13)
+                    throw new DogrulamaHatasi($"\"{film.Ad}\" filmi {YasAciklamasi(film.YasSiniri)} olduğu için çocuk bileti alınamaz.");
+                seciliKoltuklar = liste;
+                OdemeAdimi();
+            });
+            Guncelle();
+
+            var haritaKutusu = new PanelControl { Dock = DockStyle.Fill, Padding = new Padding(8) };
+            haritaKutusu.Controls.Add(harita);
+
+            sayfa.Controls.Add(haritaKutusu);
+            sayfa.Controls.Add(new Panel { Dock = DockStyle.Right, Width = 16, BackColor = Color.Transparent });
+            sayfa.Controls.Add(sagPanel);
+            haritaKutusu.BringToFront();
+            SayfayiGoster(sayfa);
+        }
+
+        // ==================================================================
+        // 4) ÖDEME
+        // ==================================================================
+        private void OdemeAdimi()
+        {
+            AdimaGec(3);
+            var seans = seciliSeans!;
+            var film = seciliFilm!;
+            var koltuklar = seciliKoltuklar;
+            decimal tutar = satisServisi.Tutar(seans, koltuklar, seciliTur);
+
+            var sayfa = Sayfa("Ödeme", "İletişim ve kart bilgilerinizi girin. Biletleriniz ödeme onaylanınca hemen oluşturulur.",
+                geri: ("← Koltuklar", () => KoltukAdimi(seans)));
+
+            // ---- Solda sipariş özeti ----
+            var ozetGrubu = new GroupControl { Text = "Sipariş Özeti", Dock = DockStyle.Left, Width = 380 };
+            var ozet = new LabelControl
+            {
+                Dock = DockStyle.Fill,
+                AutoSizeMode = LabelAutoSizeMode.None,
+                AllowHtmlString = true,
+                Padding = new Padding(18, 14, 18, 14)
+            };
+            ozet.Appearance.TextOptions.VAlignment = VertAlignment.Top;
+            ozet.Appearance.TextOptions.WordWrap = WordWrap.Wrap;
+            ozet.Appearance.Font = new Font("Segoe UI", 10.5f);
+            string satirlar = string.Join("<br>", koltuklar.Select(k =>
+                $"Koltuk {k.Kod}{(k.Tip == KoltukTipi.Normal ? "" : $" ({k.Tip.Metin()})")}  —  " +
+                $"{BiletServisi.KoltukFiyati(seans.Fiyat, seans.SalonTipi, k.Tip, seciliTur):c2}"));
+            ozet.Text =
+                $"<size=+5><b>{film.Ad}</b></size><br>" +
+                $"<color=gray>{film.TurAdi}  ·  {film.SureMetni}  ·  {YasAciklamasi(film.YasSiniri)}</color><br><br>" +
+                $"<b>Tarih:</b>  {seans.Baslangic.ToString("d MMMM yyyy, dddd", Tr)}<br>" +
+                $"<b>Saat:</b>  {seans.Baslangic:HH:mm} – {seans.Bitis:HH:mm}<br>" +
+                $"<b>Salon:</b>  {seans.SalonAdi} ({seans.SalonTipiAdi})<br>" +
+                $"<b>Bilet türü:</b>  {BiletTipi.Getir(seciliTur).Ad}<br><br>" +
+                $"{satirlar}<br><br>" +
+                $"<size=+8><b><color=#2E8C50>Toplam: {tutar:c2}</color></b></size>";
+            ozetGrubu.Controls.Add(ozet);
+
+            // ---- Sağda form ----
+            var formGrubu = new GroupControl { Text = "Bilgileriniz", Dock = DockStyle.Fill };
+            var duzen = new FormDuzeni(etiketGenisligi: 150) { Padding = new Padding(22, 12, 22, 12) };
+
+            var hatalar = new DXErrorProvider();
+            var txtAdSoyad = duzen.Satir("Ad soyad *", new TextEdit());
+            var txtTelefon = duzen.Satir("Telefon *", new TextEdit());
+            txtTelefon.Properties.NullValuePrompt = "05XX XXX XX XX";
+            txtTelefon.Properties.NullValuePromptShowForEmptyValue = true;
+            var txtEposta = duzen.Satir("E-posta", new TextEdit());
+
+            var onizleme = duzen.GenisSatir(new KartOnizleme(), 190);
+            var txtKartSahibi = duzen.Satir("Kart üzerindeki ad *", new TextEdit());
+            var txtKartNo = duzen.Satir("Kart numarası *", new TextEdit());
+            txtKartNo.Properties.MaxLength = 19;
+            txtKartNo.Properties.NullValuePrompt = "0000 0000 0000 0000";
+            txtKartNo.Properties.NullValuePromptShowForEmptyValue = true;
+
+            var sktCvv = duzen.Satir("Son kullanma / CVV *", new TableLayoutPanel { ColumnCount = 2, BackColor = Color.Transparent });
+            sktCvv.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
+            sktCvv.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
+            var txtSkt = new TextEdit { Dock = DockStyle.Fill, Margin = new Padding(0, 0, 6, 0) };
+            txtSkt.Properties.MaxLength = 5;
+            txtSkt.Properties.NullValuePrompt = "AA/YY";
+            txtSkt.Properties.NullValuePromptShowForEmptyValue = true;
+            var txtCvv = new TextEdit { Dock = DockStyle.Fill, Margin = new Padding(6, 0, 0, 0) };
+            txtCvv.Properties.MaxLength = 4;
+            txtCvv.Properties.UseSystemPasswordChar = true;
+            txtCvv.Properties.NullValuePrompt = "CVV";
+            txtCvv.Properties.NullValuePromptShowForEmptyValue = true;
+            sktCvv.Controls.Add(txtSkt, 0, 0);
+            sktCvv.Controls.Add(txtCvv, 1, 0);
+
+            var chkKosullar = duzen.GenisSatir(new CheckEdit { Text = "Satış ve iptal koşullarını okudum, kabul ediyorum." }, 24);
+
+            var demoNotu = duzen.BilgiSatiri(
+                $"Bu bir ders projesi için hazırlanmış örnek (simülasyon) ödeme ekranıdır: gerçek ödeme alınmaz, kart bilgileri " +
+                $"hiçbir yere kaydedilmez. Denemek için {SimuleOdemeServisi.TestKarti} kartını, ileri bir son kullanma tarihini " +
+                "ve herhangi 3 haneli CVV'yi kullanabilirsiniz. Sonu 0002 ile biten kart reddedilir.", 66);
+            demoNotu.Appearance.ForeColor = Color.FromArgb(110, 116, 130);
+
+            var odeButonu = duzen.GenisSatir(AnaButon($"{tutar:c2}  Öde"), 50);
+            var bekleme = duzen.GenisSatir(new MarqueeProgressBarControl { Visible = false }, 14);
+            duzen.Bitir();
+            formGrubu.Controls.Add(duzen);
+
+            // Kart numarasını 4'lü gruplar halinde, son kullanma tarihini AA/YY biçiminde yaz
+            bool bicimleniyor = false;
+            txtKartNo.EditValueChanged += (_, _) =>
+            {
+                if (bicimleniyor) return;
+                bicimleniyor = true;
+                string r = SimuleOdemeServisi.SadeceRakam(txtKartNo.Text);
+                if (r.Length > 16) r = r[..16];
+                string bicimli = string.Join(" ", Enumerable.Range(0, (r.Length + 3) / 4)
+                    .Select(i => r.Substring(i * 4, Math.Min(4, r.Length - i * 4))));
+                if (txtKartNo.Text != bicimli)
+                {
+                    txtKartNo.Text = bicimli;
+                    txtKartNo.SelectionStart = bicimli.Length;
+                }
+                onizleme.Numara = r;
+                onizleme.Invalidate();
+                bicimleniyor = false;
+            };
+            txtSkt.EditValueChanged += (_, _) =>
+            {
+                if (bicimleniyor) return;
+                bicimleniyor = true;
+                string r = SimuleOdemeServisi.SadeceRakam(txtSkt.Text);
+                if (r.Length > 4) r = r[..4];
+                string bicimli = r.Length > 2 ? $"{r[..2]}/{r[2..]}" : r;
+                if (txtSkt.Text != bicimli)
+                {
+                    txtSkt.Text = bicimli;
+                    txtSkt.SelectionStart = bicimli.Length;
+                }
+                onizleme.SonKullanma = bicimli;
+                onizleme.Invalidate();
+                bicimleniyor = false;
+            };
+            txtKartSahibi.EditValueChanged += (_, _) =>
+            {
+                onizleme.Sahip = txtKartSahibi.Text;
+                onizleme.Invalidate();
+            };
+            // İletişimdeki adı kart sahibine öneri olarak taşı
+            txtAdSoyad.Leave += (_, _) =>
+            {
+                if (string.IsNullOrWhiteSpace(txtKartSahibi.Text))
+                    txtKartSahibi.Text = txtAdSoyad.Text;
+            };
+
+            var alanlar = new Dictionary<string, Control>
+            {
+                [nameof(IletisimBilgisi.AdSoyad)] = txtAdSoyad,
+                [nameof(IletisimBilgisi.Telefon)] = txtTelefon,
+                [nameof(IletisimBilgisi.Eposta)] = txtEposta,
+                [nameof(KartBilgisi.KartSahibi)] = txtKartSahibi,
+                [nameof(KartBilgisi.KartNumarasi)] = txtKartNo,
+                [nameof(KartBilgisi.SonKullanma)] = txtSkt,
+                [nameof(KartBilgisi.Cvv)] = txtCvv
+            };
+
+            odeButonu.Click += async (_, _) =>
+            {
+                hatalar.ClearErrors();
+                if (!chkKosullar.Checked)
+                {
+                    Mesaj.Uyari("Devam etmek için satış koşullarını kabul edin.");
+                    return;
+                }
+
+                odeButonu.Enabled = false;
+                odeButonu.Text = "Ödeme işleniyor...";
+                bekleme.Visible = true;
+                Cursor = Cursors.WaitCursor;
+                try
+                {
+                    await Task.Delay(1300); // banka onayı bekleniyormuş gibi
+
+                    var sonuc = satisServisi.SatinAl(seans, koltuklar, seciliTur,
+                        new IletisimBilgisi { AdSoyad = txtAdSoyad.Text, Telefon = txtTelefon.Text, Eposta = txtEposta.Text },
+                        new KartBilgisi { KartSahibi = txtKartSahibi.Text, KartNumarasi = txtKartNo.Text, SonKullanma = txtSkt.Text, Cvv = txtCvv.Text });
+
+                    BiletAdimi(sonuc);
+                }
+                catch (DogrulamaHatasi ex)
+                {
+                    if (ex.Alan != null && alanlar.TryGetValue(ex.Alan, out var kutu) && kutu is BaseEdit edit)
+                    {
+                        hatalar.SetError(edit, ex.Message);
+                        edit.Focus();
+                    }
+                    Mesaj.Uyari(ex.Message, "Ödeme tamamlanamadı");
+
+                    // Koltuk o sırada satıldıysa koltuk seçimine geri dön
+                    if (ex.Message.Contains("koltu", StringComparison.OrdinalIgnoreCase) && ex.Alan == null)
+                        KoltukAdimi(seans);
+                }
+                catch (Exception ex)
+                {
+                    Mesaj.Hata("Beklenmeyen bir hata oluştu:\n\n" + ex.Message);
+                }
+                finally
+                {
+                    if (!odeButonu.IsDisposed)
+                    {
+                        odeButonu.Enabled = true;
+                        odeButonu.Text = $"{tutar:c2}  Öde";
+                        bekleme.Visible = false;
+                    }
+                    Cursor = Cursors.Default;
+                }
+            };
+
+            sayfa.Controls.Add(formGrubu);
+            sayfa.Controls.Add(new Panel { Dock = DockStyle.Left, Width = 16, BackColor = Color.Transparent });
+            sayfa.Controls.Add(ozetGrubu);
+            formGrubu.BringToFront();
+            SayfayiGoster(sayfa);
+            txtAdSoyad.Focus();
+        }
+
+        // ==================================================================
+        // 5) BİLET
+        // ==================================================================
+        private void BiletAdimi(OnlineSatisSonucu sonuc)
+        {
+            AdimaGec(4);
+            var satis = sonuc.Satis;
+            var odeme = sonuc.Odeme;
+
+            var sayfa = Sayfa("✔  Ödemeniz alındı, iyi seyirler!",
+                $"İşlem no: {odeme.IslemNo}  ·  {odeme.KartMarkasi} {odeme.MaskeliKart}  ·  Toplam {satis.Toplam:c2}  ·  " +
+                $"{satis.Biletler.Count} bilet");
+
+            var biletler = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoScroll = true, BackColor = Color.Transparent };
+            foreach (var bilet in satis.Biletler)
+                biletler.Controls.Add(new BiletGorseli { Bilet = bilet });
+
+            var altSerit = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Bottom,
+                Height = 64,
+                BackColor = Color.Transparent,
+                FlowDirection = FlowDirection.LeftToRight,
+                Padding = new Padding(0, 8, 0, 0)
+            };
+            var yeniBilet = AnaButon("Yeni Bilet Al");
+            yeniBilet.Size = new Size(220, 48);
+            yeniBilet.Click += (_, _) => Guvenli(FilmAdimi);
+            var cikis = new SimpleButton { Text = "Çıkış", Size = new Size(140, 48), Margin = new Padding(12, 3, 3, 3) };
+            cikis.Appearance.Font = new Font("Segoe UI Semibold", 11f);
+            cikis.Click += (_, _) =>
+            {
+                GiriseDon = true;
+                Close();
+            };
+            altSerit.Controls.Add(yeniBilet);
+            altSerit.Controls.Add(cikis);
+
+            var not = BilgiEtiketi(
+                $"Biletleriniz {satis.MusteriAdi} adına kaydedildi. Salona girişte bilet kodunu ya da telefon numaranızı söylemeniz yeterli. " +
+                $"Seans saatinden önce gişeden iptal edebilirsiniz.");
+            not.Dock = DockStyle.Bottom;
+            not.Height = 34;
+
+            sayfa.Controls.Add(biletler);
+            sayfa.Controls.Add(not);
+            sayfa.Controls.Add(altSerit);
+            biletler.BringToFront();
+            SayfayiGoster(sayfa);
+        }
+
+        // ==================================================================
+        // Yardımcılar
+        // ==================================================================
+
+        /// <summary>Önümüzdeki 7 günün, satışa açık ve boş koltuğu olan seansları (isteğe bağlı film filtresiyle).</summary>
+        private List<SeansSatiri> SatisaAcikSeanslar(int? filmId)
+        {
+            var liste = new List<SeansSatiri>();
+            for (int i = 0; i < GosterilecekGunSayisi; i++)
+                liste.AddRange(seansServisi.Listele(DateTime.Today.AddDays(i), filmId).Where(s => s.SatisAcik && s.Bos > 0));
+            return liste;
+        }
+
+        private void AdimaGec(int adim)
+        {
+            baslik.Adim = adim;
+            baslik.Invalidate();
+        }
+
+        /// <summary>Başlık + açıklama (+ isteğe bağlı geri düğmesi) içeren boş bir adım sayfası.</summary>
+        private Panel Sayfa(string baslikMetni, string aciklama, (string Metin, Action Islem)? geri = null)
+        {
+            var sayfa = new Panel { Dock = DockStyle.Fill, BackColor = Color.Transparent };
+
+            var ust = new Panel { Dock = DockStyle.Top, Height = 78, BackColor = Color.Transparent };
+            var lblBaslik = new LabelControl { Text = baslikMetni, AutoSizeMode = LabelAutoSizeMode.None, Location = new Point(0, 2), Size = new Size(1400, 42) };
+            lblBaslik.Appearance.Font = new Font("Segoe UI Semibold", 20f);
+            lblBaslik.Appearance.ForeColor = Color.FromArgb(30, 32, 44);
+            var lblAciklama = new LabelControl { Text = aciklama, AutoSizeMode = LabelAutoSizeMode.None, Location = new Point(2, 46), Size = new Size(1400, 24) };
+            lblAciklama.Appearance.Font = new Font("Segoe UI", 10.5f);
+            lblAciklama.Appearance.ForeColor = Color.FromArgb(110, 116, 130);
+            ust.Controls.Add(lblBaslik);
+            ust.Controls.Add(lblAciklama);
+
+            if (geri is { } g)
+            {
+                var geriButonu = new SimpleButton { Text = g.Metin, Size = new Size(140, 36), Anchor = AnchorStyles.Top | AnchorStyles.Right, Cursor = Cursors.Hand };
+                geriButonu.Appearance.Font = new Font("Segoe UI Semibold", 10f);
+                ust.Resize += (_, _) => geriButonu.Location = new Point(ust.Width - geriButonu.Width, 8);
+                geriButonu.Click += (_, _) => Guvenli(g.Islem);
+                ust.Controls.Add(geriButonu);
+                geriButonu.BringToFront();
+            }
+
+            sayfa.Controls.Add(ust);
+            return sayfa;
+        }
+
+        private void SayfayiGoster(Panel sayfa)
+        {
+            icerik.SuspendLayout();
+            foreach (Control eski in icerik.Controls.Cast<Control>().ToList())
+            {
+                icerik.Controls.Remove(eski);
+                eski.Dispose();
+            }
+            icerik.Controls.Add(sayfa);
+            icerik.ResumeLayout();
+        }
+
+        private static LabelControl AraBaslik(string metin)
+        {
+            var etiket = new LabelControl { Text = metin, Dock = DockStyle.Top, AutoSizeMode = LabelAutoSizeMode.None, Height = 34 };
+            etiket.Appearance.Font = new Font("Segoe UI Semibold", 12.5f);
+            etiket.Appearance.ForeColor = Color.FromArgb(50, 54, 70);
+            etiket.Appearance.TextOptions.VAlignment = VertAlignment.Bottom;
+            return etiket;
+        }
+
+        private static LabelControl BilgiEtiketi(string metin)
+        {
+            var etiket = new LabelControl { Text = metin, AutoSizeMode = LabelAutoSizeMode.Vertical, Width = 900 };
+            etiket.Appearance.Font = new Font("Segoe UI", 10f);
+            etiket.Appearance.ForeColor = Color.FromArgb(110, 116, 130);
+            etiket.Appearance.TextOptions.WordWrap = WordWrap.Wrap;
+            return etiket;
+        }
+
+        /// <summary>Kırmızı, büyük "ana işlem" düğmesi.</summary>
+        private static SimpleButton AnaButon(string metin)
+        {
+            var buton = new SimpleButton { Text = metin, Cursor = Cursors.Hand };
+            buton.Appearance.Font = new Font("Segoe UI Semibold", 12f);
+            buton.Appearance.BackColor = Tema.Vurgu;
+            buton.Appearance.ForeColor = Color.White;
+            buton.Appearance.Options.UseBackColor = true;
+            buton.Appearance.Options.UseForeColor = true;
+            buton.Appearance.Options.UseFont = true;
+            buton.AppearanceHovered.BackColor = Tema.VurguKoyu;
+            buton.AppearanceHovered.ForeColor = Color.White;
+            buton.AppearanceHovered.Options.UseBackColor = true;
+            buton.AppearanceHovered.Options.UseForeColor = true;
+            return buton;
+        }
+
+        private static string YasAciklamasi(YasSiniri yas) =>
+            yas == YasSiniri.GenelIzleyici ? "Genel izleyici" : $"{(int)yas} yaş ve üzeri";
+
+        /// <summary>Kullanıcı hatalarını mesajla gösterir; uygulama kapanmaz.</summary>
+        private static void Guvenli(Action islem)
+        {
+            try
+            {
+                islem();
+            }
+            catch (DogrulamaHatasi ex)
+            {
+                Mesaj.Uyari(ex.Message);
+            }
+            catch (Exception ex)
+            {
+                Mesaj.Hata("Beklenmeyen bir hata oluştu:\n\n" + ex.Message);
+            }
+        }
+
+        // ==================================================================
+        // Küçük çizim kontrolleri
+        // ==================================================================
+
+        /// <summary>Üst bant: logo, adım göstergesi (1–5) ve çıkış düğmesi.</summary>
+        [DesignerCategory("")]
+        private sealed class KioskBasligi : Control
+        {
+            private RectangleF cikisAlani;
+            private bool cikisUzerinde;
+
+            public int Adim { get; set; }
+            public event EventHandler? CikisTiklandi;
+
+            public KioskBasligi()
+            {
+                SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint
+                         | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+            }
+
+            protected override void OnMouseMove(MouseEventArgs e)
+            {
+                base.OnMouseMove(e);
+                bool uzerinde = cikisAlani.Contains(e.Location);
+                if (uzerinde == cikisUzerinde) return;
+                cikisUzerinde = uzerinde;
+                Cursor = uzerinde ? Cursors.Hand : Cursors.Default;
+                Invalidate();
+            }
+
+            protected override void OnMouseClick(MouseEventArgs e)
+            {
+                base.OnMouseClick(e);
+                if (cikisAlani.Contains(e.Location))
+                    CikisTiklandi?.Invoke(this, EventArgs.Empty);
+            }
+
+            protected override void OnPaint(PaintEventArgs e)
+            {
+                var g = e.Graphics;
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
+                var r = ClientRectangle;
+                if (r.Width <= 0) return;
+
+                using (var zemin = new LinearGradientBrush(r, Tema.Gece, Tema.VurguKoyu, 0f))
+                {
+                    zemin.InterpolationColors = new ColorBlend
+                    {
+                        Colors = new[] { Tema.Gece, Tema.Mor, Tema.VurguKoyu },
+                        Positions = new[] { 0f, 0.6f, 1f }
+                    };
+                    g.FillRectangle(zemin, r);
+                }
+
+                // Logo + ad
+                var daire = new RectangleF(28, (r.Height - 44) / 2f, 44, 44);
+                using (var logo = new LinearGradientBrush(daire, Color.FromArgb(240, 70, 90), Color.FromArgb(160, 30, 60), 45f))
+                    g.FillEllipse(logo, daire);
+                using var beyaz = new SolidBrush(Color.White);
+                using var soluk = new SolidBrush(Color.FromArgb(190, 255, 255, 255));
+                using (var ikonFont = new Font("Segoe UI", 15f, FontStyle.Bold))
+                    g.DrawString("▶", ikonFont, beyaz, daire, new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center });
+                using (var ad = new Font("Segoe UI Semibold", 15f))
+                    g.DrawString("Sinema Bilet Sistemi", ad, beyaz, 84, r.Height / 2f - 22);
+                using (var alt = new Font("Segoe UI", 9.5f))
+                    g.DrawString("Online bilet  ·  Müşteri ekranı", alt, soluk, 86, r.Height / 2f + 4);
+
+                // Adım göstergesi (ortada)
+                const float adimAraligi = 118;
+                float toplam = (AdimAdlari.Length - 1) * adimAraligi;
+                float x0 = Math.Max(380, r.Width / 2f - toplam / 2f);
+                float cy = r.Height / 2f - 8;
+                using var adimFont = new Font("Segoe UI", 9f, FontStyle.Bold);
+                using var etiketFont = new Font("Segoe UI", 9f);
+                var orta = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
+
+                for (int i = 0; i < AdimAdlari.Length; i++)
+                {
+                    float cx = x0 + i * adimAraligi;
+                    if (i < AdimAdlari.Length - 1)
+                    {
+                        using var cizgi = new Pen(Color.FromArgb(i < Adim ? 230 : 70, 255, 255, 255), 2f);
+                        g.DrawLine(cizgi, cx + 16, cy, cx + adimAraligi - 16, cy);
+                    }
+
+                    var d = new RectangleF(cx - 14, cy - 14, 28, 28);
+                    bool tamam = i < Adim, simdiki = i == Adim;
+                    using (var dolgu = new SolidBrush(simdiki ? Color.White : tamam ? Color.FromArgb(46, 170, 100) : Color.FromArgb(50, 255, 255, 255)))
+                        g.FillEllipse(dolgu, d);
+                    using (var yazi = new SolidBrush(simdiki ? Tema.VurguKoyu : Color.White))
+                        g.DrawString(tamam ? "✓" : (i + 1).ToString(), adimFont, yazi, d, orta);
+                    g.DrawString(AdimAdlari[i], etiketFont, simdiki ? beyaz : soluk, new RectangleF(cx - 50, cy + 16, 100, 18), orta);
+                }
+
+                // Çıkış düğmesi (sağda)
+                using var cikisFont = new Font("Segoe UI Semibold", 10f);
+                const string cikisMetni = "Giriş ekranına dön";
+                var boyut = g.MeasureString(cikisMetni, cikisFont);
+                cikisAlani = new RectangleF(r.Right - boyut.Width - 56, (r.Height - 36) / 2f, boyut.Width + 30, 36);
+                using (var yol = Tema.Yuvarlak(cikisAlani, 18))
+                using (var dugme = new SolidBrush(Color.FromArgb(cikisUzerinde ? 80 : 40, 255, 255, 255)))
+                using (var kenar = new Pen(Color.FromArgb(120, 255, 255, 255)))
+                {
+                    g.FillPath(dugme, yol);
+                    g.DrawPath(kenar, yol);
+                }
+                g.DrawString(cikisMetni, cikisFont, beyaz, cikisAlani, orta);
+            }
+        }
+
+        /// <summary>Seans adımında soldaki büyük film afişi.</summary>
+        [DesignerCategory("")]
+        private sealed class AfisCizimi : Control
+        {
+            public VizyonFilmi? Film { get; set; }
+
+            public AfisCizimi()
+            {
+                SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint
+                         | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw
+                         | ControlStyles.SupportsTransparentBackColor, true);
+                BackColor = Color.Transparent;
+            }
+
+            protected override void OnPaint(PaintEventArgs e)
+            {
+                if (Film == null) return;
+                var g = e.Graphics;
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
+                float w = Width - 10;
+                var r = new RectangleF(2, 4, w, Math.Min(Height - 12, w * 1.45f));
+                using (var golgeYolu = Tema.Yuvarlak(new RectangleF(r.X + 3, r.Y + 6, r.Width, r.Height), 14))
+                using (var golge = new SolidBrush(Color.FromArgb(40, 0, 0, 0)))
+                    g.FillPath(golge, golgeYolu);
+                Tema.AfisCiz(g, r, Film.Ad, Film.Tur, Film.Puan, Film.YasSiniri, 1.35f, 14f);
+            }
+        }
+    }
+}

@@ -172,12 +172,31 @@ namespace SinemaBiletSistemi.UI.Forms
             btnGiris.AppearancePressed.BackColor = VurguKoyu;
             btnGiris.AppearancePressed.Options.UseBackColor = true;
             btnGiris.Click += (_, _) => GirisYap();
-            y += 58;
+            y += 54;
+
+            // Müşteri modu: şifresiz, sadece bilet satın alma ekranı
+            var btnMusteri = new SimpleButton
+            {
+                Text = "Müşteri olarak devam et  (bilet al)",
+                Location = new Point(sol, y),
+                Size = new Size(genislik, 42),
+                Cursor = Cursors.Hand
+            };
+            btnMusteri.Appearance.Font = new Font("Segoe UI Semibold", 10.5f);
+            btnMusteri.Appearance.ForeColor = Vurgu;
+            btnMusteri.Appearance.Options.UseFont = true;
+            btnMusteri.Appearance.Options.UseForeColor = true;
+            btnMusteri.Click += (_, _) =>
+            {
+                DialogResult = DialogResult.Yes;
+                Close();
+            };
+            y += 50;
 
             lblHata = new LabelControl
             {
                 Location = new Point(sol, y),
-                Size = new Size(genislik, 44),
+                Size = new Size(genislik, 40),
                 AutoSizeMode = LabelAutoSizeMode.None,
                 Visible = false
             };
@@ -202,7 +221,7 @@ namespace SinemaBiletSistemi.UI.Forms
             sag.Controls.AddRange(new Control[]
             {
                 btnKapat, lblSaat, lblBaslik, lblAlt, lblKullanici, txtKullanici, lblSifre, txtSifre,
-                lblCapsLock, chkHatirla, sifremiUnuttum, btnGiris, lblHata, demo
+                lblCapsLock, chkHatirla, sifremiUnuttum, btnGiris, btnMusteri, lblHata, demo
             });
 
             Controls.Add(sag);

@@ -64,6 +64,19 @@ namespace SinemaBiletSistemi.UI.Helpers
             return etiket;
         }
 
+        /// <summary>İki sütunu birden kaplayan, etiketsiz bir satır ekler (ör. kart önizlemesi, onay kutusu).</summary>
+        public T GenisSatir<T>(T kontrol, int yukseklik = 30) where T : Control
+        {
+            int satir = RowCount;
+            RowCount++;
+            RowStyles.Add(new RowStyle(SizeType.Absolute, yukseklik + 10));
+            kontrol.Dock = DockStyle.Fill;
+            kontrol.Margin = new Padding(0, 5, 0, 5);
+            Controls.Add(kontrol, 0, satir);
+            SetColumnSpan(kontrol, 2);
+            return kontrol;
+        }
+
         /// <summary>Son satırdan sonra kalan boşluğu doldurur, böylece satırlar yukarıda toplanır.</summary>
         public void Bitir()
         {

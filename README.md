@@ -68,6 +68,16 @@ Uygulama bir sinema işletmesinin günlük ihtiyaçlarını karşılar:
 - Geçmiş tarihe ve vizyon tarihinden önceye seans eklenemez
 - Salon tipine göre önerilen fiyat, otomatik hesaplanan bitiş saati
 
+### 🛒 Müşteri Modu (Online Bilet)
+- Giriş ekranındaki **"Müşteri olarak devam et"** ile şifresiz açılır; yönetim ekranlarına erişilemez
+- 5 adımlı akış, üstte adım göstergesiyle: **Film → Seans → Koltuk → Ödeme → Bilet**
+- Film afişlerinden seçim, gün ve seans kartları, salon koltuk haritası (dolu koltukların sahibi gösterilmez)
+- Ödeme ekranı: sipariş özeti, iletişim bilgileri, yazıldıkça güncellenen **kredi kartı önizlemesi**
+- Kart doğrulama: **Luhn algoritması**, son kullanma tarihi, CVV; sonu `0002` olan kart "bakiye yetersiz" ile reddedilir
+- Ödeme `IOdemeServisi` arayüzü üzerinden yapılır (projede `SimuleOdemeServisi`; gerçek para çekilmez, kart bilgisi saklanmaz). Koltuk o sırada başkasına satılırsa ödeme otomatik iade edilir
+- Müşteri telefon numarasıyla bulunur ya da otomatik kaydedilir; sonunda barkodlu **bilet görselleri** gösterilir
+- Test kartı: `4242 4242 4242 4242`, ileri bir tarih (ör. `12/29`), herhangi 3 haneli CVV
+
 ### 🎟️ Bilet Satışı
 - Adım adım satış: **gün → film → seans → koltuk**; üstteki film kutusunda o gün oynayan filmler ve seans sayıları listelenir
 - Ana sayfadaki bir film afişine tıklayınca satış ekranı o film ve satışa açık ilk seans günüyle açılır
@@ -220,7 +230,7 @@ Bağımlılık yönü: **UI → Business → DataAccess → Entities**. Arayüz 
 | **Generic yapılar** | `IRepository<T>`, `GenericRepository<T>`, `Secenek<T>`, `GridYardimcisi.SeciliSatir<T>()` |
 | **Koleksiyonlar ve LINQ** | `List<>`, `Dictionary<>`, `HashSet<>`; raporlarda gruplama ve toplama |
 | **İstisna yönetimi** | İş kuralı ihlalleri `DogrulamaHatasi` ile bildirilir, ilgili giriş kutusu kırmızıyla işaretlenir; beklenmeyen hatalar yakalanıp mesajla gösterilir |
-| **Tasarım kalıpları** | Repository, Unit of Work, Factory (`OneriServisiFabrikasi`) |
+| **Tasarım kalıpları** | Repository, Unit of Work, Factory (`OneriServisiFabrikasi`), Strateji/arayüz ile değiştirilebilir ödeme altyapısı (`IOdemeServisi` → `SimuleOdemeServisi`) |
 
 ---
 

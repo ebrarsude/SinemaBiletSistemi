@@ -47,15 +47,27 @@ namespace SinemaBiletSistemi.UI
             try
             {
                 // Giriş ekranı → ana pencere döngüsü.
+                // Personel girişi → ana pencere, "Müşteri olarak devam et" → bilet kiosku.
                 // Kullanıcı "Çıkış Yap" derse tekrar giriş ekranına dönülür;
                 // giriş ekranı veya ana pencere kapatılırsa uygulama sona erer.
                 while (true)
                 {
+                    DialogResult secim;
                     using (var giris = new GirisFormu())
+                        secim = giris.ShowDialog();
+
+                    // Müşteri modu: şifresiz bilet satın alma ekranı
+                    if (secim == DialogResult.Yes)
                     {
-                        if (giris.ShowDialog() != DialogResult.OK)
-                            break;
+                        using var kiosk = new MusteriKioskFormu();
+                        Application.Run(kiosk);
+                        if (kiosk.GiriseDon)
+                            continue;
+                        break;
                     }
+
+                    if (secim != DialogResult.OK)
+                        break;
 
                     using var anaPencere = new MainForm(ayarlar);
                     Application.Run(anaPencere);
