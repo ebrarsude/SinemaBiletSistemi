@@ -4,6 +4,7 @@ using DevExpress.LookAndFeel;
 using DevExpress.XtraEditors;
 using SinemaBiletSistemi.Business;
 using SinemaBiletSistemi.Business.Ayarlar;
+using SinemaBiletSistemi.Business.YapayZeka;
 using SinemaBiletSistemi.UI.Forms;
 using SinemaBiletSistemi.UI.Helpers;
 
@@ -61,7 +62,7 @@ namespace SinemaBiletSistemi.UI
                     // Müşteri modu: şifresiz bilet satın alma ekranı
                     if (secim == DialogResult.Yes)
                     {
-                        using var kiosk = new MusteriKioskFormu();
+                        using var kiosk = new MusteriKioskFormu(OneriServisiFabrikasi.Olustur(ayarlar.YapayZeka));
                         Application.Run(kiosk);
                         if (kiosk.GiriseDon)
                             continue;

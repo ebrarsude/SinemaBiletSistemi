@@ -76,6 +76,7 @@ Uygulama bir sinema işletmesinin günlük ihtiyaçlarını karşılar:
 - Salon tipine göre önerilen fiyat, otomatik hesaplanan bitiş saati
 
 ### 🛒 Müşteri Modu (Online Bilet)
+- Üst banttaki **Asistana Sor** düğmesiyle açılan **yapay zekâ film asistanı**: müşteri ne izlemek istediğini yazar (ya da hazır sorulardan birini seçer), asistan öneri yapar; önerilen filmler için **"bilet al"** düğmeleri çıkar ve doğrudan o filmin seans seçimine gidilir
 - Her koltuk için ayrı bilet türü seçilir (ör. kendisi için **Tam**, arkadaşı için **Öğrenci**); toplam ve tür özeti anında güncellenir
 - Giriş ekranındaki **"Müşteri olarak devam et"** ile şifresiz açılır; yönetim ekranlarına erişilemez
 - 5 adımlı akış, üstte adım göstergesiyle: **Film → Seans → Koltuk → Ödeme → Bilet**

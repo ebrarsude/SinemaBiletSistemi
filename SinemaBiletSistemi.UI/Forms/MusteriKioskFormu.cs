@@ -9,6 +9,7 @@ using DevExpress.XtraEditors.DXErrorProvider;
 using SinemaBiletSistemi.Business;
 using SinemaBiletSistemi.Business.Odeme;
 using SinemaBiletSistemi.Business.Servisler;
+using SinemaBiletSistemi.Business.YapayZeka;
 using SinemaBiletSistemi.Entities;
 using SinemaBiletSistemi.UI.Controls;
 using SinemaBiletSistemi.UI.Helpers;
@@ -36,6 +37,10 @@ namespace SinemaBiletSistemi.UI.Forms
         private readonly KioskBasligi baslik;
         private readonly PanelControl icerik;
 
+        // Yapay zekâ asistanı (sağdan açılan panel)
+        private readonly PanelControl asistanKutusu;
+        private readonly FlowLayoutPanel oneriDugmeleri;
+
         // Seçimler
         private VizyonFilmi? seciliFilm;
         private SeansSatiri? seciliSeans;
@@ -46,7 +51,17 @@ namespace SinemaBiletSistemi.UI.Forms
         /// <summary>"Giriş ekranına dön" seçildiyse true; Program giriş ekranını yeniden açar.</summary>
         public bool GiriseDon { get; private set; }
 
-        public MusteriKioskFormu()
+        private static readonly string[] MusteriSorulari =
+        {
+            "Bu akşam ne izlesem?",
+            "Çocuğumla izleyebileceğim bir film",
+            "Aksiyon filmi öner",
+            "2 saatten kısa bir komedi",
+            "En yüksek puanlı film hangisi?",
+            "Bilim kurgu seviyorum"
+        };
+
+        public MusteriKioskFormu(IOneriServisi oneriServisi)
         {
             Text = $"{Marka.Ad} – Online Bilet";
             IconOptions.SvgImage = Ikonlar.Getir(Ikonlar.Bilet);
@@ -63,12 +78,54 @@ namespace SinemaBiletSistemi.UI.Forms
                 GiriseDon = true;
                 Close();
             };
+            baslik.AsistanTiklandi += (_, _) => AsistaniAcKapat();
+
+            // ---------------- Yapay zekâ asistanı paneli ----------------
+            asistanKutusu = new PanelControl { Dock = DockStyle.Right, Width = 440, Visible = false, Padding = new Padding(14, 10, 14, 12) };
+            var asistanBasligi = new Panel { Dock = DockStyle.Top, Height = 44, BackColor = Color.Transparent };
+            var lblAsistan = new LabelControl { Text = "Film Asistanı", Location = new Point(0, 6), AutoSizeMode = LabelAutoSizeMode.None, Size = new Size(300, 30) };
+            lblAsistan.Appearance.Font = new Font("Segoe UI Semibold", 15f);
+            lblAsistan.Appearance.ForeColor = Tema.Yazi;
+            var btnKapat = new SimpleButton { Text = "✕", Size = new Size(36, 32), Anchor = AnchorStyles.Top | AnchorStyles.Right, Cursor = Cursors.Hand };
+            asistanBasligi.Resize += (_, _) => btnKapat.Location = new Point(asistanBasligi.Width - btnKapat.Width, 4);
+            btnKapat.Click += (_, _) => AsistaniAcKapat();
+            asistanBasligi.Controls.Add(lblAsistan);
+            asistanBasligi.Controls.Add(btnKapat);
+
+            var sohbetPaneli = new AsistanPaneli(
+                oneriServisi,
+                "Merhaba! Ne izlemek istediğinizi yazın; vizyondaki filmler ve yaklaşan seanslar arasından size uygun olanları önereyim. " +
+                "Önerdiğim filmlerin biletini aşağıdaki düğmelerle hemen alabilirsiniz.",
+                MusteriSorulari,
+                "Örn: Ailece izleyebileceğimiz bir animasyon...",
+                hazirSorularAltAlta: true)
+            { Dock = DockStyle.Fill };
+
+            var oneriBasligi = new LabelControl { Text = "Önerilen filmler için bilet al", Dock = DockStyle.Bottom, Height = 26, AutoSizeMode = LabelAutoSizeMode.None, Visible = false };
+            oneriBasligi.Appearance.Font = new Font("Segoe UI Semibold", 10f);
+            oneriBasligi.Appearance.ForeColor = Tema.SolukYazi;
+            oneriDugmeleri = new FlowLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true, BackColor = Color.Transparent, Padding = new Padding(0, 4, 0, 0) };
+            sohbetPaneli.CevapGeldi += (_, cevap) => Guvenli(() =>
+            {
+                OnerilenFilmleriGoster(cevap);
+                oneriBasligi.Visible = oneriDugmeleri.Controls.Count > 0;
+            });
+
+            asistanKutusu.Controls.Add(sohbetPaneli);
+            asistanKutusu.Controls.Add(oneriBasligi);
+            asistanKutusu.Controls.Add(oneriDugmeleri);
+            asistanKutusu.Controls.Add(asistanBasligi);
+            oneriBasligi.SendToBack();
+            oneriDugmeleri.SendToBack();
+            asistanBasligi.SendToBack();
+            sohbetPaneli.BringToFront();
 
             icerik = new PanelControl { Dock = DockStyle.Fill, BorderStyle = BorderStyles.NoBorder, Padding = new Padding(28, 18, 28, 18) };
             icerik.Appearance.BackColor = Tema.SayfaZemini;
             icerik.Appearance.Options.UseBackColor = true;
 
             Controls.Add(icerik);
+            Controls.Add(asistanKutusu);
             Controls.Add(baslik);
 
             Shown += (_, _) => Guvenli(FilmAdimi);
@@ -672,6 +729,54 @@ namespace SinemaBiletSistemi.UI.Forms
         }
 
         // ==================================================================
+        // Yapay zekâ asistanı
+        // ==================================================================
+        private void AsistaniAcKapat()
+        {
+            asistanKutusu.Visible = !asistanKutusu.Visible;
+            baslik.AsistanAcik = asistanKutusu.Visible;
+            baslik.Invalidate();
+        }
+
+        /// <summary>
+        /// Asistanın cevabında adı geçen ve satışa açık seansı olan filmler için "bilet al" düğmeleri oluşturur.
+        /// Düğmeye basınca doğrudan o filmin seans seçimine gidilir.
+        /// </summary>
+        private void OnerilenFilmleriGoster(string cevap)
+        {
+            foreach (Control eski in oneriDugmeleri.Controls.Cast<Control>().ToList())
+            {
+                oneriDugmeleri.Controls.Remove(eski);
+                eski.Dispose();
+            }
+
+            var acikFilmIdleri = SatisaAcikSeanslar(null).Select(s => s.FilmId).ToHashSet();
+            var bulunanlar = raporServisi.VizyondakiFilmler(100)
+                .Where(f => acikFilmIdleri.Contains(f.FilmId) && CevaptaGeciyor(cevap, f.Ad))
+                .Take(4)
+                .ToList();
+
+            foreach (var film in bulunanlar)
+            {
+                var dugme = AnaButon($"{film.Ad}  –  bilet al  →");
+                dugme.Appearance.Font = new Font("Segoe UI Semibold", 10f);
+                dugme.Size = new Size(400, 38);
+                dugme.Margin = new Padding(0, 0, 0, 6);
+                dugme.Click += (_, _) => Guvenli(() => SeansAdimi(film));
+                oneriDugmeleri.Controls.Add(dugme);
+            }
+        }
+
+        /// <summary>Film adı (ya da "Dune: ..." gibi adlarda iki noktadan önceki kısım) cevapta geçiyor mu?</summary>
+        private static bool CevaptaGeciyor(string cevap, string filmAdi)
+        {
+            if (cevap.Contains(filmAdi, StringComparison.CurrentCultureIgnoreCase))
+                return true;
+            int iki = filmAdi.IndexOf(':');
+            return iki >= 4 && cevap.Contains(filmAdi[..iki], StringComparison.CurrentCultureIgnoreCase);
+        }
+
+        // ==================================================================
         // Yardımcılar
         // ==================================================================
 
@@ -795,10 +900,14 @@ namespace SinemaBiletSistemi.UI.Forms
         private sealed class KioskBasligi : Control
         {
             private RectangleF cikisAlani;
+            private RectangleF asistanAlani;
             private bool cikisUzerinde;
+            private bool asistanUzerinde;
 
             public int Adim { get; set; }
+            public bool AsistanAcik { get; set; }
             public event EventHandler? CikisTiklandi;
+            public event EventHandler? AsistanTiklandi;
 
             public KioskBasligi()
             {
@@ -809,10 +918,12 @@ namespace SinemaBiletSistemi.UI.Forms
             protected override void OnMouseMove(MouseEventArgs e)
             {
                 base.OnMouseMove(e);
-                bool uzerinde = cikisAlani.Contains(e.Location);
-                if (uzerinde == cikisUzerinde) return;
-                cikisUzerinde = uzerinde;
-                Cursor = uzerinde ? Cursors.Hand : Cursors.Default;
+                bool cikis = cikisAlani.Contains(e.Location);
+                bool asistan = asistanAlani.Contains(e.Location);
+                if (cikis == cikisUzerinde && asistan == asistanUzerinde) return;
+                cikisUzerinde = cikis;
+                asistanUzerinde = asistan;
+                Cursor = cikis || asistan ? Cursors.Hand : Cursors.Default;
                 Invalidate();
             }
 
@@ -821,6 +932,8 @@ namespace SinemaBiletSistemi.UI.Forms
                 base.OnMouseClick(e);
                 if (cikisAlani.Contains(e.Location))
                     CikisTiklandi?.Invoke(this, EventArgs.Empty);
+                else if (asistanAlani.Contains(e.Location))
+                    AsistanTiklandi?.Invoke(this, EventArgs.Empty);
             }
 
             protected override void OnPaint(PaintEventArgs e)
@@ -854,14 +967,26 @@ namespace SinemaBiletSistemi.UI.Forms
                 using (var alt = new Font("Segoe UI", 9.5f))
                     g.DrawString("Online bilet  ·  Müşteri ekranı", alt, soluk, 86, r.Height / 2f + 4);
 
-                // Adım göstergesi (ortada)
-                const float adimAraligi = 118;
+                var orta = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
+
+                // ---- Sağdaki düğmelerin yerleri (adım göstergesi bunların solundaki boşluğa sığdırılır) ----
+                using var dugmeFont = new Font("Segoe UI Semibold", 10f);
+                string cikisMetni = r.Width < 1300 ? "Çıkış" : "Giriş ekranına dön";
+                string asistanMetni = AsistanAcik ? "Asistanı kapat" : "Asistana Sor";
+                var cikisBoyut = g.MeasureString(cikisMetni, dugmeFont);
+                var asistanBoyut = g.MeasureString(asistanMetni, dugmeFont);
+                cikisAlani = new RectangleF(r.Right - cikisBoyut.Width - 50, (r.Height - 36) / 2f, cikisBoyut.Width + 30, 36);
+                asistanAlani = new RectangleF(cikisAlani.Left - asistanBoyut.Width - 42, cikisAlani.Top, asistanBoyut.Width + 30, 36);
+
+                // ---- Adım göstergesi: logo ile düğmeler arasındaki alanın ortasında ----
+                const float solSinir = 380;
+                float sagSinir = asistanAlani.Left - 40;
+                float adimAraligi = Math.Clamp((sagSinir - solSinir - 80) / (AdimAdlari.Length - 1), 64, 118);
                 float toplam = (AdimAdlari.Length - 1) * adimAraligi;
-                float x0 = Math.Max(380, r.Width / 2f - toplam / 2f);
+                float x0 = Math.Max(solSinir + 40, (solSinir + sagSinir) / 2f - toplam / 2f);
                 float cy = r.Height / 2f - 8;
                 using var adimFont = new Font("Segoe UI", 9f, FontStyle.Bold);
                 using var etiketFont = new Font("Segoe UI", 9f);
-                var orta = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
 
                 for (int i = 0; i < AdimAdlari.Length; i++)
                 {
@@ -881,11 +1006,14 @@ namespace SinemaBiletSistemi.UI.Forms
                     g.DrawString(AdimAdlari[i], etiketFont, simdiki ? beyaz : soluk, new RectangleF(cx - 50, cy + 16, 100, 18), orta);
                 }
 
-                // Çıkış düğmesi (sağda)
-                using var cikisFont = new Font("Segoe UI Semibold", 10f);
-                const string cikisMetni = "Giriş ekranına dön";
-                var boyut = g.MeasureString(cikisMetni, cikisFont);
-                cikisAlani = new RectangleF(r.Right - boyut.Width - 56, (r.Height - 36) / 2f, boyut.Width + 30, 36);
+                // ---- Yapay zekâ asistanı düğmesi ----
+                using (var yol = Tema.Yuvarlak(asistanAlani, 18))
+                using (var dugme = new SolidBrush(asistanUzerinde || AsistanAcik ? Color.White : Color.FromArgb(225, 255, 255, 255)))
+                    g.FillPath(dugme, yol);
+                using (var mor = new SolidBrush(Tema.Mor))
+                    g.DrawString(asistanMetni, dugmeFont, mor, asistanAlani, orta);
+
+                // ---- Çıkış düğmesi ----
                 using (var yol = Tema.Yuvarlak(cikisAlani, 18))
                 using (var dugme = new SolidBrush(Color.FromArgb(cikisUzerinde ? 80 : 40, 255, 255, 255)))
                 using (var kenar = new Pen(Color.FromArgb(120, 255, 255, 255)))
@@ -893,7 +1021,7 @@ namespace SinemaBiletSistemi.UI.Forms
                     g.FillPath(dugme, yol);
                     g.DrawPath(kenar, yol);
                 }
-                g.DrawString(cikisMetni, cikisFont, beyaz, cikisAlani, orta);
+                g.DrawString(cikisMetni, dugmeFont, beyaz, cikisAlani, orta);
             }
         }
 

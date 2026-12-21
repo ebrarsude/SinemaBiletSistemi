@@ -137,7 +137,7 @@ namespace SinemaBiletSistemi.UI.Forms
             using var dosyaSec = new OpenFileDialog
             {
                 Title = "Afiş resmi seçin",
-                Filter = "Resim dosyaları (*.jpg;*.jpeg;*.png;*.bmp;*.webp)|*.jpg;*.jpeg;*.png;*.bmp;*.webp|Tüm dosyalar (*.*)|*.*"
+                Filter = "Resim dosyaları (*.jpg;*.jpeg;*.png;*.bmp)|*.jpg;*.jpeg;*.png;*.bmp"
             };
             if (dosyaSec.ShowDialog(this) != DialogResult.OK)
                 return;
