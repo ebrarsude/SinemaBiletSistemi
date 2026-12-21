@@ -32,6 +32,15 @@ namespace SinemaBiletSistemi.UI.Helpers
         public static IEnumerable<Secenek<SalonTipi>> SalonTipleri =>
             Enum.GetValues<SalonTipi>().Select(t => new Secenek<SalonTipi>(t, t.Metin()));
 
+        public static IEnumerable<Secenek<KampanyaTuru>> KampanyaTurleri =>
+            Enum.GetValues<KampanyaTuru>().Select(t => new Secenek<KampanyaTuru>(t, t.Metin()));
+
+        /// <summary>Pazartesiden başlayarak haftanın günleri.</summary>
+        public static IEnumerable<Secenek<DayOfWeek>> Gunler =>
+            new[] { DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday,
+                    DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday }
+                .Select(g => new Secenek<DayOfWeek>(g, g.Metin()));
+
         public static IEnumerable<Secenek<KullaniciRolu>> Roller =>
             Enum.GetValues<KullaniciRolu>().Select(r => new Secenek<KullaniciRolu>(r, r.Metin()));
 

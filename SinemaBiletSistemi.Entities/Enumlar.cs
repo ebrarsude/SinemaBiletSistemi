@@ -52,6 +52,17 @@ namespace SinemaBiletSistemi.Entities
     /// Sisteme giriş yapan kullanıcının yetki seviyesi.
     /// Yönetici her ekranı kullanır; gişe görevlisi yalnızca satış ile ilgili ekranları görür.
     /// </summary>
+    /// <summary>Kampanya çeşitleri. Her biri iş katmanında ayrı bir kural sınıfıyla uygulanır.</summary>
+    public enum KampanyaTuru
+    {
+        /// <summary>Haftanın belirli bir günü yüzde indirim (ör. Salı %30).</summary>
+        GunIndirimi = 1,
+        /// <summary>Belirli bir saatten önce başlayan seanslarda yüzde indirim (ör. 14:00 öncesi %20).</summary>
+        MatineIndirimi = 2,
+        /// <summary>X bilet alana Y bilet ücreti (ör. 4 al 3 öde).</summary>
+        AlOde = 3
+    }
+
     public enum KullaniciRolu
     {
         Yonetici = 1,
@@ -94,6 +105,24 @@ namespace SinemaBiletSistemi.Entities
             BiletTuru.Cocuk => "Çocuk",
             BiletTuru.Engelli => "Engelli",
             _ => "Tam"
+        };
+
+        public static string Metin(this KampanyaTuru tur) => tur switch
+        {
+            KampanyaTuru.GunIndirimi => "Gün indirimi",
+            KampanyaTuru.MatineIndirimi => "Matine (erken seans) indirimi",
+            _ => "X al Y öde"
+        };
+
+        public static string Metin(this DayOfWeek gun) => gun switch
+        {
+            DayOfWeek.Monday => "Pazartesi",
+            DayOfWeek.Tuesday => "Salı",
+            DayOfWeek.Wednesday => "Çarşamba",
+            DayOfWeek.Thursday => "Perşembe",
+            DayOfWeek.Friday => "Cuma",
+            DayOfWeek.Saturday => "Cumartesi",
+            _ => "Pazar"
         };
 
         public static string Metin(this KullaniciRolu rol) => rol switch

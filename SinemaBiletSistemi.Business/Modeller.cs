@@ -100,6 +100,9 @@ namespace SinemaBiletSistemi.Business
         public DateTime SeansZamani { get; set; }
         public string MusteriAdi { get; set; } = "";
         public string BiletTuruAdi { get; set; } = "";
+        /// <summary>Uygulanan kampanya (yoksa null) ve sağladığı indirim.</summary>
+        public string? KampanyaAdi { get; set; }
+        public decimal Indirim { get; set; }
         public List<BiletSatiri> Biletler { get; set; } = new();
         public decimal Toplam => Biletler.Sum(b => b.OdenenTutar);
     }

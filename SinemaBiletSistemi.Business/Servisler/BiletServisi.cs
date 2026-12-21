@@ -117,6 +117,12 @@ namespace SinemaBiletSistemi.Business.Servisler
                 throw new DogrulamaHatasi($"{string.Join(", ", kodlar)} koltuğu az önce satıldı. Lütfen başka koltuk seçin.");
             }
 
+            // Kampanya: en avantajlı aktif kampanya bütün sepete uygulanır
+            var kalemler = koltuklar
+                .Select(k => new Kampanyalar.SepetKalemi(k.Id, KoltukFiyati(seans.Fiyat, seans.Salon!.Tip, k.Tip, koltukTurleri[k.Id])))
+                .ToList();
+            var hesap = KampanyaServisi.Hesapla(uow.Kampanyalar.Listele(k => k.Aktif), seans.BaslangicZamani, kalemler);
+
             var simdi = DateTime.Now;
             var sonuc = new SatisSonucu
             {
@@ -124,7 +130,9 @@ namespace SinemaBiletSistemi.Business.Servisler
                 SalonAdi = seans.Salon!.Ad,
                 SeansZamani = seans.BaslangicZamani,
                 MusteriAdi = musteri?.AdSoyad ?? "Misafir",
-                BiletTuruAdi = TurOzeti(koltukTurleri.Values)
+                BiletTuruAdi = TurOzeti(koltukTurleri.Values),
+                KampanyaAdi = hesap.KampanyaVar ? hesap.KampanyaAdi : null,
+                Indirim = hesap.KampanyaVar ? hesap.Indirim : 0m
             };
 
             foreach (var koltuk in koltuklar.OrderBy(k => k.SiraHarfi).ThenBy(k => k.Numara))
@@ -137,7 +145,8 @@ namespace SinemaBiletSistemi.Business.Servisler
                     KoltukId = koltuk.Id,
                     MusteriId = musteri?.Id,
                     Tur = tur,
-                    OdenenTutar = KoltukFiyati(seans.Fiyat, seans.Salon.Tip, koltuk.Tip, tur),
+                    OdenenTutar = hesap.Fiyatlar[koltuk.Id],
+                    KampanyaAdi = hesap.KampanyaVar ? hesap.KampanyaAdi : null,
                     SatisTarihi = simdi
                 };
                 uow.Biletler.Ekle(bilet);

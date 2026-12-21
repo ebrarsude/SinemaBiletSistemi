@@ -24,6 +24,7 @@ namespace SinemaBiletSistemi.Business
             EksikSutunlariEkle(db);
             OrnekVeriOlusturucu.Olustur(db);
             KullaniciServisi.VarsayilanKullanicilariOlustur(db);
+            KampanyaServisi.VarsayilanKampanyalariOlustur(db);
 
             VeritabaniYolu = SinemaDbContext.BaglantiDizesi.Replace("Data Source=", "");
         }

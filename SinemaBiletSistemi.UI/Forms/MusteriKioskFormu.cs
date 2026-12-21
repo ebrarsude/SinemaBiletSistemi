@@ -31,6 +31,7 @@ namespace SinemaBiletSistemi.UI.Forms
         private readonly BiletServisi biletServisi = new();
         private readonly RaporServisi raporServisi = new();
         private readonly OnlineSatisServisi satisServisi = new();
+        private readonly KampanyaServisi kampanyaServisi = new();
 
         private readonly KioskBasligi baslik;
         private readonly PanelControl icerik;
@@ -87,8 +88,12 @@ namespace SinemaBiletSistemi.UI.Forms
             var acikFilmIdleri = SatisaAcikSeanslar(null).Select(s => s.FilmId).ToHashSet();
             var filmler = raporServisi.VizyondakiFilmler(100).Where(f => acikFilmIdleri.Contains(f.FilmId)).ToList();
 
+            var bugunkuKampanyalar = kampanyaServisi.GunGecerliKampanyalar(DateTime.Today);
+            string kampanyaMetni = bugunkuKampanyalar.Count == 0
+                ? ""
+                : "   Kampanyalar: " + string.Join("  ·  ", bugunkuKampanyalar.Select(k => k.KosulMetni));
             var sayfa = Sayfa("Hangi filmi izlemek istersiniz?",
-                $"Önümüzdeki {GosterilecekGunSayisi} gün içinde vizyonda {filmler.Count} film var. Bir afişe tıklayın.");
+                $"Önümüzdeki {GosterilecekGunSayisi} gün içinde vizyonda {filmler.Count} film var. Bir afişe tıklayın.{kampanyaMetni}");
 
             var afisler = new FlowLayoutPanel
             {
@@ -262,7 +267,10 @@ namespace SinemaBiletSistemi.UI.Forms
             };
             fiyatBilgisi.Appearance.TextOptions.WordWrap = WordWrap.Wrap;
 
-            var alt = new Panel { Dock = DockStyle.Bottom, Height = 112, BackColor = Color.Transparent };
+            var alt = new Panel { Dock = DockStyle.Bottom, Height = 140, BackColor = Color.Transparent };
+            var lblKampanya = new LabelControl { Dock = DockStyle.Top, Height = 28, AutoSizeMode = LabelAutoSizeMode.None, AllowHtmlString = true };
+            lblKampanya.Appearance.Font = new Font("Segoe UI", 9.5f);
+            lblKampanya.Appearance.TextOptions.HAlignment = HorzAlignment.Far;
             var toplam = new LabelControl { Dock = DockStyle.Top, Height = 46, AutoSizeMode = LabelAutoSizeMode.None };
             toplam.Appearance.Font = new Font("Segoe UI Semibold", 17f);
             toplam.Appearance.ForeColor = Color.FromArgb(60, 192, 116);
@@ -271,6 +279,7 @@ namespace SinemaBiletSistemi.UI.Forms
             devam.Dock = DockStyle.Bottom;
             devam.Height = 50;
             alt.Controls.Add(toplam);
+            alt.Controls.Add(lblKampanya);
             alt.Controls.Add(devam);
 
             sagPanel.Controls.Add(turSecici);
@@ -281,9 +290,13 @@ namespace SinemaBiletSistemi.UI.Forms
             void Guncelle()
             {
                 int adet = harita.SeciliKoltuklar.Count;
+                var hesap = satisServisi.Hesapla(seans, harita.SeciliKoltuklar, turSecici.Turler);
+                lblKampanya.Text = hesap.KampanyaVar
+                    ? $"<color=#3CC074>{hesap.KampanyaAdi}: −{hesap.Indirim:c2}</color>  <color=gray><s>{hesap.AraToplam:c2}</s></color>"
+                    : "";
                 toplam.Text = adet == 0
                     ? "Toplam: ₺0,00"
-                    : $"{BiletServisi.TurOzeti(turSecici.Turler.Values)}  ·  {turSecici.Toplam:c2}";
+                    : $"{BiletServisi.TurOzeti(turSecici.Turler.Values)}  ·  {hesap.Toplam:c2}";
                 devam.Enabled = adet > 0;
                 harita.Invalidate();
             }
@@ -323,7 +336,8 @@ namespace SinemaBiletSistemi.UI.Forms
             var seans = seciliSeans!;
             var film = seciliFilm!;
             var koltuklar = seciliKoltuklar;
-            decimal tutar = satisServisi.Tutar(seans, koltuklar, seciliTurler);
+            var hesap = satisServisi.Hesapla(seans, koltuklar, seciliTurler);
+            decimal tutar = hesap.Toplam;
             BiletTuru TurGetir(KoltukDurum k) => seciliTurler.TryGetValue(k.KoltukId, out var t) ? t : BiletTuru.Tam;
 
             var sayfa = Sayfa("Ödeme", "İletişim ve kart bilgilerinizi girin. Biletleriniz ödeme onaylanınca hemen oluşturulur.",
@@ -352,6 +366,10 @@ namespace SinemaBiletSistemi.UI.Forms
                 $"<b>Salon:</b>  {seans.SalonAdi} ({seans.SalonTipiAdi})<br>" +
                 $"<b>Biletler:</b>  {BiletServisi.TurOzeti(koltuklar.Select(TurGetir))}<br><br>" +
                 $"{satirlar}<br><br>" +
+                (hesap.KampanyaVar
+                    ? $"Ara toplam: {hesap.AraToplam:c2}<br>" +
+                      $"<color=#3CC074><b>{hesap.KampanyaAdi}</b> ({hesap.KampanyaKosulu}): −{hesap.Indirim:c2}</color><br>"
+                    : "") +
                 $"<size=+8><b><color=#3CC074>Toplam: {tutar:c2}</color></b></size>";
             ozetGrubu.Controls.Add(ozet);
 
@@ -588,7 +606,8 @@ namespace SinemaBiletSistemi.UI.Forms
 
             var sayfa = Sayfa("✔  Ödemeniz alındı, iyi seyirler!",
                 $"İşlem no: {odeme.IslemNo}  ·  {odeme.KartMarkasi} {odeme.MaskeliKart}  ·  Toplam {satis.Toplam:c2}  ·  " +
-                $"{satis.Biletler.Count} bilet");
+                $"{satis.Biletler.Count} bilet" +
+                (satis.KampanyaAdi != null ? $"  ·  {satis.KampanyaAdi}: −{satis.Indirim:c2}" : ""));
 
             var biletler = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoScroll = true, BackColor = Color.Transparent };
             foreach (var bilet in satis.Biletler)

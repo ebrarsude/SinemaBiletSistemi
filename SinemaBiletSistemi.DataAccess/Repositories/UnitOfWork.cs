@@ -17,6 +17,7 @@ namespace SinemaBiletSistemi.DataAccess.Repositories
         public IRepository<Musteri> Musteriler { get; }
         public IRepository<Bilet> Biletler { get; }
         public IRepository<Kullanici> Kullanicilar { get; }
+        public IRepository<Kampanya> Kampanyalar { get; }
 
         public UnitOfWork()
         {
@@ -28,6 +29,7 @@ namespace SinemaBiletSistemi.DataAccess.Repositories
             Musteriler = new GenericRepository<Musteri>(Db);
             Biletler = new GenericRepository<Bilet>(Db);
             Kullanicilar = new GenericRepository<Kullanici>(Db);
+            Kampanyalar = new GenericRepository<Kampanya>(Db);
         }
 
         public int Kaydet() => Db.SaveChanges();

@@ -33,6 +33,8 @@ namespace SinemaBiletSistemi.UI.Modules
         private readonly LabelControl lblSeansBilgi;
 
         private readonly BiletTuruSecici turSecici;
+        private readonly LabelControl lblKampanya;
+        private readonly KampanyaServisi kampanyaServisi = new();
         private readonly ComboBoxEdit cmbBiletTuru;
         private readonly LookUpEdit lkMusteri;
         private readonly LabelControl lblToplam;
@@ -151,6 +153,10 @@ namespace SinemaBiletSistemi.UI.Modules
             misafirButonu.Click += (_, _) => lkMusteri.EditValue = null;
             musteriButonlari.Controls.Add(yeniMusteriButonu, 0, 0);
             musteriButonlari.Controls.Add(misafirButonu, 1, 0);
+
+            lblKampanya = sepetDuzeni.Satir("", new LabelControl { AutoSizeMode = LabelAutoSizeMode.None, AllowHtmlString = true }, 34);
+            lblKampanya.Appearance.TextOptions.HAlignment = HorzAlignment.Far;
+            lblKampanya.Appearance.TextOptions.WordWrap = WordWrap.Wrap;
 
             lblToplam = sepetDuzeni.Satir("", new LabelControl { AutoSizeMode = LabelAutoSizeMode.None }, 44);
             lblToplam.Appearance.Font = new Font("Segoe UI Semibold", 16f);
@@ -314,6 +320,14 @@ namespace SinemaBiletSistemi.UI.Modules
                 .ToList();
 
             decimal toplam = secili.Sum(k => KoltukFiyati(k));
+            lblKampanya.Text = "";
+            if (seciliSeans != null && secili.Count > 0)
+            {
+                var hesap = kampanyaServisi.Hesapla(seciliSeans, secili, id => turSecici.TurGetir(id));
+                toplam = hesap.Toplam;
+                if (hesap.KampanyaVar)
+                    lblKampanya.Text = $"<color=#3CC074>{hesap.KampanyaAdi}: −{hesap.Indirim:c2}</color>  <color=gray><s>{hesap.AraToplam:c2}</s></color>";
+            }
             lblToplam.Text = $"Toplam: {toplam:c2}";
             btnSat.Enabled = secili.Count > 0 && seciliSeans?.SatisAcik == true;
             btnSat.Text = secili.Count > 0 ? $"Satışı Tamamla ({secili.Count} bilet)" : "Satışı Tamamla";
@@ -337,6 +351,8 @@ namespace SinemaBiletSistemi.UI.Modules
             foreach (var b in sonuc.Biletler)
                 fis.AppendLine($"  {b.KoltukKodu,-5} {b.TurAdi,-9} {b.OdenenTutar,12:c2}     {b.BiletKodu}");
             fis.AppendLine();
+            if (sonuc.KampanyaAdi != null)
+                fis.AppendLine($"Kampanya:  {sonuc.KampanyaAdi}  (−{sonuc.Indirim:c2})");
             fis.AppendLine($"TOPLAM:    {sonuc.Toplam:c2}");
 
             Mesaj.Bilgi(fis.ToString(), $"✔ Satış tamamlandı – {sonuc.Biletler.Count} bilet");

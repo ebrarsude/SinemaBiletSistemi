@@ -13,7 +13,8 @@ namespace SinemaBiletSistemi.Business.Guvenlik
         BiletSatisi,
         Raporlar,
         Asistan,
-        Kullanicilar
+        Kullanicilar,
+        Kampanyalar
     }
 
     /// <summary>Giriş yapan kullanıcının oturum boyunca tutulan bilgileri.</summary>

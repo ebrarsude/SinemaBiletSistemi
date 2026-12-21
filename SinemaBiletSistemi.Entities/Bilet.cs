@@ -22,6 +22,9 @@ namespace SinemaBiletSistemi.Entities
 
         public decimal OdenenTutar { get; set; }
 
+        /// <summary>Satışta uygulanan kampanyanın adı (yoksa boş).</summary>
+        public string? KampanyaAdi { get; set; }
+
         public DateTime SatisTarihi { get; set; } = DateTime.Now;
     }
 }

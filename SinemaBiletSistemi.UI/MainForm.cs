@@ -37,6 +37,7 @@ namespace SinemaBiletSistemi.UI
             new("Seanslar",              Ikonlar.Seans,        "Yönetim", Ekran.Seanslar),
             new("Müşteriler",            Ikonlar.Musteri,      "Yönetim", Ekran.Musteriler),
             new("Bilet Satışı",          Ikonlar.Bilet,        "Satış",   Ekran.BiletSatisi),
+            new("Kampanyalar",           Ikonlar.Kampanya,     "Satış",   Ekran.Kampanyalar),
             new("Raporlar",              Ikonlar.Rapor,        "Analiz",  Ekran.Raporlar),
             new("Yapay Zekâ Asistanı",   Ikonlar.Asistan,      "Analiz",  Ekran.Asistan),
             new("Kullanıcılar",          Ikonlar.Kullanicilar, "Sistem",  Ekran.Kullanicilar),
@@ -281,6 +282,7 @@ namespace SinemaBiletSistemi.UI
             "Raporlar" => new RaporlarModulu(),
             "Yapay Zekâ Asistanı" => new AsistanModulu(oneriServisi),
             "Kullanıcılar" => new KullanicilarModulu(),
+            "Kampanyalar" => new KampanyalarModulu(),
             _ => new AnaSayfaModulu(ModulAc, BiletSatisiAc)
         };
 

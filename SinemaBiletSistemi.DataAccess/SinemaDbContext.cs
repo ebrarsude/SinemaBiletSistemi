@@ -23,6 +23,7 @@ namespace SinemaBiletSistemi.DataAccess
         public DbSet<Musteri> Musteriler => Set<Musteri>();
         public DbSet<Bilet> Biletler => Set<Bilet>();
         public DbSet<Kullanici> Kullanicilar => Set<Kullanici>();
+        public DbSet<Kampanya> Kampanyalar => Set<Kampanya>();
 
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
@@ -102,6 +103,14 @@ namespace SinemaBiletSistemi.DataAccess
                 // Bir seansta bir koltuk yalnızca bir kez satılabilir
                 e.HasIndex(x => new { x.SeansId, x.KoltukId }).IsUnique();
                 e.HasIndex(x => x.SatisTarihi);
+            });
+
+            modelBuilder.Entity<Kampanya>(e =>
+            {
+                e.ToTable("Kampanyalar");
+                e.Property(x => x.Ad).IsRequired().HasMaxLength(80);
+                e.Property(x => x.Aciklama).HasMaxLength(300);
+                e.HasIndex(x => x.Ad).IsUnique();
             });
 
             modelBuilder.Entity<Kullanici>(e =>

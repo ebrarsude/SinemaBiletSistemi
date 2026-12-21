@@ -39,10 +39,15 @@ namespace SinemaBiletSistemi.Business.Servisler
             this.odemeServisi = odemeServisi ?? new SimuleOdemeServisi();
         }
 
-        /// <summary>Seçilen koltukların, her birinin kendi bilet türüyle toplam tutarı.</summary>
+        private readonly KampanyaServisi kampanyaServisi = new();
+
+        /// <summary>Seçilen koltukların, her birinin kendi bilet türüyle ve kampanya uygulanmış hesabı.</summary>
+        public Kampanyalar.SepetHesabi Hesapla(SeansSatiri seans, IEnumerable<KoltukDurum> koltuklar, IReadOnlyDictionary<int, BiletTuru> turler) =>
+            kampanyaServisi.Hesapla(seans, koltuklar, id => turler.TryGetValue(id, out var tur) ? tur : BiletTuru.Tam);
+
+        /// <summary>Ödenecek tutar (kampanya düşülmüş).</summary>
         public decimal Tutar(SeansSatiri seans, IEnumerable<KoltukDurum> koltuklar, IReadOnlyDictionary<int, BiletTuru> turler) =>
-            koltuklar.Sum(k => BiletServisi.KoltukFiyati(seans.Fiyat, seans.SalonTipi, k.Tip,
-                turler.TryGetValue(k.KoltukId, out var tur) ? tur : BiletTuru.Tam));
+            Hesapla(seans, koltuklar, turler).Toplam;
 
         /// <summary>
         /// Ödemeden önce her şeyi kontrol eder; ilk sorunu döndürür (hata fırlatmaz).

@@ -101,6 +101,14 @@ Uygulama bir sinema işletmesinin günlük ihtiyaçlarını karşılar:
 - Seçili müşterinin bilet geçmişi ve toplam harcaması
 - Doğum tarihine göre çocuk bileti yaş kontrolü
 
+### 🏷️ Kampanyalar
+- Yönetici **Kampanyalar** ekranından kampanya ekler, düzenler, aktif/pasif yapar, siler
+- Üç kampanya türü: **gün indirimi** (ör. her Salı %30), **matine indirimi** (ör. 14:00 öncesi %20), **X al Y öde** (ör. 4 al 3 öde – en ucuz bilet bedava)
+- Başlangıç / bitiş tarihi (süresiz olabilir); form, seçilen türe göre yalnızca gerekli alanları açar ve kuralı canlı gösterir
+- Satışta kampanyalar birleşmez; **müşteri için en avantajlı kampanya otomatik uygulanır** (gişe ekranı ve müşteri modu). İndirim, ara toplam ve kampanya adı sepette, ödeme özetinde ve satış fişinde gösterilir; her biletin kampanya adı veritabanına kaydedilir
+- Müşteri ekranında o gün geçerli kampanyalar film seçiminde duyurulur
+- İlk açılışta üç örnek kampanya oluşturulur: *Salı İndirimi*, *Matine İndirimi*, *4 Al 3 Öde*
+
 ### 📊 Raporlar
 - Günlük satış, film gelirleri, salon doluluğu, bilet türü dağılımı
 - Her raporda grafik + tablo + alt toplamlar
@@ -181,6 +189,7 @@ Bağımlılık yönü: **UI → Business → DataAccess → Entities**. Arayüz 
 | `Musteriler` | Müşteri bilgileri |
 | `Biletler` | Seans + koltuk + müşteri + bilet türü + ödenen tutar + bilet kodu |
 | `Kullanicilar` | Personel hesapları: kullanıcı adı, rol, şifre özeti + tuzu, aktiflik, son giriş, kilit bilgisi |
+| `Kampanyalar` | İndirim kampanyaları: tür, oran / gün / saat / al-öde adetleri, geçerlilik tarihleri, aktiflik |
 
 **İlişkiler ve kısıtlar:**
 - Salon **1–N** Koltuk (salon silinince koltukları da silinir)
@@ -232,8 +241,8 @@ Bağımlılık yönü: **UI → Business → DataAccess → Entities**. Arayüz 
 |---|---|
 | **Sınıflar ve nesneler** | `Film`, `Salon`, `Koltuk`, `Seans`, `Bilet`, `Musteri` varlık sınıfları; her ekran ve servis bir sınıftır |
 | **Kapsülleme** | İş kuralları servislerde gizlidir (ör. `SeansServisi.CakismaKontrolu` private); `KoltukHaritasiControl` seçimi dışarıya yalnızca okunabilir koleksiyon olarak verir; şifre özeti ve tuzu yalnızca `KullaniciServisi` içinde üretilir, `Oturum` bilgisi dışarıdan değiştirilemez (`private set`) |
-| **Kalıtım** | `BaseEntity` → tüm varlıklar; `ModulTemel` → 9 modül ekranı; `DuzenlemeFormuTemel` → 6 düzenleme penceresi; `DogrulamaHatasi : Exception` |
-| **Çok biçimlilik** | Soyut `BiletTipi` sınıfı; `TamBilet`, `OgrenciBileti`, `CocukBileti`, `EngelliBileti` kendi indirimini ve kuralını (`override`) uygular. `IOneriServisi`'nin iki farklı uygulaması (Gemini / kural tabanlı) aynı ekrandan kullanılır |
+| **Kalıtım** | `BaseEntity` → tüm varlıklar; `ModulTemel` → 10 modül ekranı; `DuzenlemeFormuTemel` → 7 düzenleme penceresi; `KampanyaKurali` → `YuzdeIndirimKurali` → `GunIndirimiKurali` / `MatineIndirimiKurali`, `AlOdeKurali`; `DogrulamaHatasi : Exception` |
+| **Çok biçimlilik** | Soyut `BiletTipi` sınıfı; `TamBilet`, `OgrenciBileti`, `CocukBileti`, `EngelliBileti` kendi indirimini ve kuralını (`override`) uygular. `IOneriServisi`'nin iki farklı uygulaması (Gemini / kural tabanlı) aynı ekrandan kullanılır. Kampanyalar: soyut `KampanyaKurali` sınıfının her alt sınıfı kendi koşulunu ve indirim hesabını uygular; servis hangi türde olduğunu bilmeden en avantajlısını seçer |
 | **Soyut sınıf / Arayüz** | `BiletTipi`, `ModulTemel`, `DuzenlemeFormuTemel` (abstract); `IRepository<T>`, `IOneriServisi` (interface) |
 | **Generic yapılar** | `IRepository<T>`, `GenericRepository<T>`, `Secenek<T>`, `GridYardimcisi.SeciliSatir<T>()` |
 | **Koleksiyonlar ve LINQ** | `List<>`, `Dictionary<>`, `HashSet<>`; raporlarda gruplama ve toplama |
@@ -273,7 +282,7 @@ Bağımlılık yönü: **UI → Business → DataAccess → Entities**. Arayüz 
 | Visual Studio & C# ile Windows Forms uygulaması | ✅ |
 | DevExpress arayüz bileşenleri | ✅ |
 | Access dışında bir veritabanı (SQLite) | ✅ |
-| Birden fazla ilişkili tablo (7 tablo) | ✅ |
+| Birden fazla ilişkili tablo (8 tablo) | ✅ |
 | Kullanıcı girişi ve rol bazlı yetkilendirme | ✅ |
 | CRUD işlemleri (ekle / listele / güncelle / sil) | ✅ |
 | Girdi doğrulama ve anlamlı hata mesajları | ✅ |
