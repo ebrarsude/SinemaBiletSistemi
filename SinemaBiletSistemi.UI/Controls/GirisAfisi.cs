@@ -103,26 +103,7 @@ namespace SinemaBiletSistemi.UI.Controls
             float ortaX = alan.Width / 2f;
             float logoY = alan.Height * 0.17f;
 
-            // Yuvarlak logo zemini
-            var daire = new RectangleF(ortaX - 32, logoY, 64, 64);
-            using (var logoFirca = new LinearGradientBrush(daire, Color.FromArgb(240, 70, 90), Color.FromArgb(160, 30, 60), 45f))
-                g.FillEllipse(logoFirca, daire);
-            using (var halka = new Pen(Color.FromArgb(90, 255, 255, 255), 2f))
-                g.DrawEllipse(halka, RectangleF.Inflate(daire, 5, 5));
-
-            // Logonun içinde bilet şekli (iki yanında yarım daire çentikler)
-            var bilet = new RectangleF(ortaX - 18, logoY + 20, 36, 24);
-            using (var biletYolu = new GraphicsPath())
-            {
-                biletYolu.AddRectangle(bilet);
-                biletYolu.AddEllipse(bilet.Left - 5, bilet.Top + 7, 10, 10);
-                biletYolu.AddEllipse(bilet.Right - 5, bilet.Top + 7, 10, 10);
-                biletYolu.FillMode = FillMode.Alternate;
-                using var beyaz = new SolidBrush(Color.White);
-                g.FillPath(beyaz, biletYolu);
-            }
-            using (var kesik = new Pen(Color.FromArgb(200, 30, 60), 1.6f) { DashStyle = DashStyle.Dash })
-                g.DrawLine(kesik, ortaX + 4, bilet.Top + 3, ortaX + 4, bilet.Bottom - 3);
+            Marka.LogoCiz(g, new PointF(ortaX, logoY + 32));
 
             var ortala = new StringFormat { Alignment = StringAlignment.Center };
             using var baslikFont = new Font("Segoe UI Semibold", 20f);

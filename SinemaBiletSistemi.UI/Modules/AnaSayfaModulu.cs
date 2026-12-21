@@ -54,6 +54,7 @@ namespace SinemaBiletSistemi.UI.Modules
         {
             this.modulAc = modulAc;
             this.filmIcinBiletSat = filmIcinBiletSat;
+            BaslikBandiniGizle(); // Ana sayfanın kendi büyük karşılama bandı var
 
             Buton("Bilet Sat", Ikonlar.Bilet, () => this.modulAc?.Invoke("Bilet Satışı"), "Bilet satış ekranını açar.");
             // Kısayollar yalnızca kullanıcının yetkisi olan ekranlar için gösterilir

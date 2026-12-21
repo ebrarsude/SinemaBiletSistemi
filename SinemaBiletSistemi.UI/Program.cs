@@ -35,14 +35,12 @@ namespace SinemaBiletSistemi.UI
             // Ayarlar (veritabanı yolu, yapay zekâ API anahtarı) appsettings.json dosyasından okunur
             var ayarlar = UygulamaAyarlari.Yukle(Path.Combine(AppContext.BaseDirectory, "appsettings.json"));
 
-            try
-            {
-                VeritabaniBaslatici.Baslat(ayarlar.ConnectionStrings.SinemaDb);
-            }
-            catch (Exception ex)
+            // Açılış ekranı gösterilirken veritabanı arka planda hazırlanır
+            var hata = AcilisEkrani.Calistir(() => VeritabaniBaslatici.Baslat(ayarlar.ConnectionStrings.SinemaDb));
+            if (hata != null)
             {
                 XtraMessageBox.Show(
-                    "Veritabanı hazırlanırken bir hata oluştu, uygulama başlatılamıyor:\n\n" + ex.Message,
+                    "Veritabanı hazırlanırken bir hata oluştu, uygulama başlatılamıyor:\n\n" + hata.Message,
                     Marka.Ad, MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
             }

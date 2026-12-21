@@ -35,7 +35,7 @@ namespace SinemaBiletSistemi.UI.Forms
         private readonly KampanyaServisi kampanyaServisi = new();
 
         private readonly KioskBasligi baslik;
-        private readonly PanelControl icerik;
+        private readonly SinemaArkaPlani icerik;
 
         // Yapay zekâ asistanı (sağdan açılan panel)
         private readonly PanelControl asistanKutusu;
@@ -120,9 +120,8 @@ namespace SinemaBiletSistemi.UI.Forms
             asistanBasligi.SendToBack();
             sohbetPaneli.BringToFront();
 
-            icerik = new PanelControl { Dock = DockStyle.Fill, BorderStyle = BorderStyles.NoBorder, Padding = new Padding(28, 18, 28, 18) };
-            icerik.Appearance.BackColor = Tema.SayfaZemini;
-            icerik.Appearance.Options.UseBackColor = true;
+            // Sinema salonu havasındaki arka plan (ışık halkaları, projektör huzmesi, film şeridi)
+            icerik = new SinemaArkaPlani { Dock = DockStyle.Fill, Padding = new Padding(28, 18, 28, 18) };
 
             Controls.Add(icerik);
             Controls.Add(asistanKutusu);
@@ -160,6 +159,7 @@ namespace SinemaBiletSistemi.UI.Forms
                 BackColor = Color.Transparent,
                 Padding = new Padding(0, 6, 0, 0)
             };
+            KaydirmadaYenile(afisler);
             foreach (var film in filmler)
             {
                 var kart = new FilmAfisiKarti { Film = film, Margin = new Padding(8, 6, 14, 10) };
@@ -171,6 +171,35 @@ namespace SinemaBiletSistemi.UI.Forms
 
             sayfa.Controls.Add(afisler);
             afisler.BringToFront();
+
+            // Üstte öne çıkan filmlerin döndüğü büyük vitrin (konusu ve oyuncuları olanlar önce)
+            if (filmler.Count > 0)
+            {
+                var vitrin = new FilmVitrini
+                {
+                    Dock = DockStyle.Top,
+                    Height = 300,
+                    Filmler = filmler
+                        .OrderByDescending(f => f.Afis != null)
+                        .ThenByDescending(f => f.SiradakiSeans.HasValue)
+                        .ThenByDescending(f => f.Puan)
+                        .Take(5)
+                        .ToList()
+                };
+                vitrin.BiletAlTiklandi += film => Guvenli(() => SeansAdimi(film));
+                var ustBaslik = sayfa.Controls.Cast<Control>().First(c => c != afisler);
+                var araBosluk = new Panel { Dock = DockStyle.Top, Height = 14, BackColor = Color.Transparent };
+                sayfa.Controls.Add(araBosluk);
+                sayfa.Controls.Add(vitrin);
+                // Dock sırası (arkadaki önce yerleşir): başlık → vitrin → boşluk → afişler
+                araBosluk.SendToBack();
+                vitrin.SendToBack();
+                ustBaslik.SendToBack();
+                afisler.BringToFront();
+
+                // Küçük ekranda vitrin kısalır ki afişlere yer kalsın
+                sayfa.Resize += (_, _) => vitrin.Height = sayfa.Height < 720 ? 240 : 300;
+            }
             SayfayiGoster(sayfa);
         }
 
@@ -231,6 +260,8 @@ namespace SinemaBiletSistemi.UI.Forms
             var gunSeridi = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 76, BackColor = Color.Transparent, WrapContents = false, AutoScroll = true };
             var seansBasligi = AraBaslik("Seans seçin");
             var seansAlani = new FlowLayoutPanel { Dock = DockStyle.Fill, BackColor = Color.Transparent, AutoScroll = true };
+            KaydirmadaYenile(gunSeridi);
+            KaydirmadaYenile(seansAlani);
 
             void SeanslariGoster()
             {
@@ -822,6 +853,16 @@ namespace SinemaBiletSistemi.UI.Forms
 
             sayfa.Controls.Add(ust);
             return sayfa;
+        }
+
+        /// <summary>
+        /// Saydam ve kaydırılabilir alanlar sinematik arka planın üzerinde kayarken iz bırakmasın diye
+        /// her kaydırmada yeniden çizilir.
+        /// </summary>
+        private static void KaydirmadaYenile(ScrollableControl alan)
+        {
+            alan.Scroll += (_, _) => alan.Invalidate(true);
+            alan.MouseWheel += (_, _) => alan.Invalidate(true);
         }
 
         private void SayfayiGoster(Panel sayfa)

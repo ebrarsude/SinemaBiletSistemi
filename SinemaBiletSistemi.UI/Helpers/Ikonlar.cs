@@ -92,6 +92,96 @@ namespace SinemaBiletSistemi.UI.Helpers
 
         private static readonly Dictionary<string, SvgImage?> onbellek = new();
 
+        /// <summary>
+        /// İkonu GDI+ ile doğrudan çizer (özel çizilen bantlar ve kartlar için).
+        /// Yol verisi yalnızca M, L, H, V, C, Z komutlarını kullandığı için küçük bir ayrıştırıcı yeterlidir.
+        /// </summary>
+        public static void Ciz(Graphics g, string ad, RectangleF hedef, Color renk)
+        {
+            if (!cizimler.TryGetValue(ad, out var cizim))
+                return;
+
+            var durum = g.Save();
+            g.TranslateTransform(hedef.X, hedef.Y);
+            g.ScaleTransform(hedef.Width / 24f, hedef.Height / 24f);
+            using var firca = new SolidBrush(renk);
+            foreach (string parca in cizim.Yol.Split('|'))
+            {
+                using var yol = YolOlustur(parca);
+                g.FillPath(firca, yol);
+            }
+            g.Restore(durum);
+        }
+
+        private static System.Drawing.Drawing2D.GraphicsPath YolOlustur(string veri)
+        {
+            var yol = new System.Drawing.Drawing2D.GraphicsPath(System.Drawing.Drawing2D.FillMode.Alternate);
+            var parcalar = System.Text.RegularExpressions.Regex
+                .Matches(veri, @"[MLHVCZ]|-?\d*\.?\d+")
+                .Select(m => m.Value)
+                .ToArray();
+            var ci = System.Globalization.CultureInfo.InvariantCulture;
+            PointF konum = PointF.Empty, baslangic = PointF.Empty;
+            char komut = 'M';
+            int i = 0;
+
+            float Sayi() => float.Parse(parcalar[i++], ci);
+
+            while (i < parcalar.Length)
+            {
+                if (char.IsLetter(parcalar[i][0]))
+                    komut = parcalar[i++][0];
+
+                switch (komut)
+                {
+                    case 'M':
+                        yol.StartFigure();
+                        konum = baslangic = new PointF(Sayi(), Sayi());
+                        komut = 'L'; // M'den sonra gelen sayı çiftleri çizgi kabul edilir
+                        break;
+                    case 'L':
+                    {
+                        var p = new PointF(Sayi(), Sayi());
+                        yol.AddLine(konum, p);
+                        konum = p;
+                        break;
+                    }
+                    case 'H':
+                    {
+                        var p = new PointF(Sayi(), konum.Y);
+                        yol.AddLine(konum, p);
+                        konum = p;
+                        break;
+                    }
+                    case 'V':
+                    {
+                        var p = new PointF(konum.X, Sayi());
+                        yol.AddLine(konum, p);
+                        konum = p;
+                        break;
+                    }
+                    case 'C':
+                    {
+                        var c1 = new PointF(Sayi(), Sayi());
+                        var c2 = new PointF(Sayi(), Sayi());
+                        var p = new PointF(Sayi(), Sayi());
+                        yol.AddBezier(konum, c1, c2, p);
+                        konum = p;
+                        break;
+                    }
+                    case 'Z':
+                        yol.CloseFigure();
+                        konum = baslangic;
+                        komut = 'L'; // Z'den sonra yanlışlıkla sayı gelirse sonsuz döngüye girmesin
+                        break;
+                    default:
+                        i++; // tanınmayan parça: atla
+                        break;
+                }
+            }
+            return yol;
+        }
+
         /// <summary>Adı verilen ikonu döndürür. İkon yoksa veya oluşturulamazsa null döner (uygulama ikonsuz devam eder).</summary>
         public static SvgImage? Getir(string ad)
         {

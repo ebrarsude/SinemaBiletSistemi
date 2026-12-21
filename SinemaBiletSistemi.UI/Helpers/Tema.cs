@@ -207,6 +207,59 @@ namespace SinemaBiletSistemi.UI.Helpers
             return resim;
         }
 
+        private static readonly Dictionary<string, Bitmap> bulanikOnbellek = new();
+
+        /// <summary>
+        /// Afişin çok küçültülmüş kopyası; büyütülerek çizildiğinde yumuşak bir bulanık arka plan oluşturur
+        /// (vitrin ve büyük bantlarda "sinema ışığı" etkisi için).
+        /// </summary>
+        public static Bitmap? BulanikResim(byte[]? veri)
+        {
+            var resim = ResimGetir(veri);
+            if (resim == null || veri == null)
+                return null;
+
+            string anahtar = Convert.ToHexString(SHA1.HashData(veri));
+            if (bulanikOnbellek.TryGetValue(anahtar, out var hazir))
+                return hazir;
+
+            int w = Math.Max(4, resim.Width / 18), h = Math.Max(4, resim.Height / 18);
+            var kucuk = new Bitmap(w, h);
+            using (var g = Graphics.FromImage(kucuk))
+            {
+                g.InterpolationMode = InterpolationMode.HighQualityBilinear;
+                g.DrawImage(resim, 0, 0, w, h);
+            }
+            if (bulanikOnbellek.Count > 60)
+                bulanikOnbellek.Clear();
+            bulanikOnbellek[anahtar] = kucuk;
+            return kucuk;
+        }
+
+        /// <summary>Resmi verilen alanı tamamen dolduracak şekilde ortalayıp çizer (taşan kısım kırpılır).</summary>
+        public static void KaplayarakCiz(Graphics g, Image resim, RectangleF r)
+        {
+            float oran = Math.Max(r.Width / resim.Width, r.Height / resim.Height);
+            float w = resim.Width * oran, h = resim.Height * oran;
+            var eski = g.InterpolationMode;
+            g.InterpolationMode = InterpolationMode.HighQualityBilinear;
+            g.DrawImage(resim, r.X + (r.Width - w) / 2, r.Y + (r.Height - h) / 2, w, h);
+            g.InterpolationMode = eski;
+        }
+
+        /// <summary>Yumuşak renkli ışık halkası (merkezde renkli, kenara doğru saydam).</summary>
+        public static void IsikHalkasi(Graphics g, PointF merkez, float yaricap, Color renk, int saydamlik)
+        {
+            using var yol = new GraphicsPath();
+            yol.AddEllipse(merkez.X - yaricap, merkez.Y - yaricap, yaricap * 2, yaricap * 2);
+            using var firca = new PathGradientBrush(yol)
+            {
+                CenterColor = Color.FromArgb(saydamlik, renk),
+                SurroundColors = new[] { Color.FromArgb(0, renk) }
+            };
+            g.FillPath(firca, yol);
+        }
+
         public static GraphicsPath Yuvarlak(RectangleF r, float yaricap)
         {
             float d = Math.Max(1f, Math.Min(yaricap * 2, Math.Min(r.Width, r.Height)));

@@ -3,6 +3,7 @@ using DevExpress.Utils;
 using DevExpress.XtraEditors;
 using DevExpress.XtraEditors.Controls;
 using SinemaBiletSistemi.Business;
+using SinemaBiletSistemi.UI.Controls;
 using SinemaBiletSistemi.UI.Helpers;
 
 namespace SinemaBiletSistemi.UI.Modules
@@ -17,8 +18,9 @@ namespace SinemaBiletSistemi.UI.Modules
     {
         private readonly FlowLayoutPanel butonAlani;
         protected readonly PanelControl UstPanel;
+        private readonly ModulBandi modulBandi;
 
-        protected ModulTemel(string baslik, string aciklama)
+        protected ModulTemel(string baslik, string aciklama, string? ikon = null)
         {
             Dock = DockStyle.Fill;
             Padding = new Padding(18, 12, 18, 14);
@@ -26,27 +28,15 @@ namespace SinemaBiletSistemi.UI.Modules
             UstPanel = new PanelControl
             {
                 Dock = DockStyle.Top,
-                Height = 104,
+                Height = 130,
                 BorderStyle = BorderStyles.NoBorder
             };
 
-            var baslikEtiketi = new LabelControl
+            // Renk geçişli başlık bandı (ikon + başlık + açıklama)
+            modulBandi = new ModulBandi(baslik, aciklama, ikon ?? IkonBul(baslik))
             {
-                Text = baslik,
-                AutoSizeMode = LabelAutoSizeMode.None,
-                Dock = DockStyle.Top,
-                Height = 34
+                Dock = DockStyle.Top
             };
-            baslikEtiketi.Appearance.Font = new Font("Segoe UI Semibold", 16f);
-
-            var aciklamaEtiketi = new LabelControl
-            {
-                Text = aciklama,
-                AutoSizeMode = LabelAutoSizeMode.None,
-                Dock = DockStyle.Top,
-                Height = 22
-            };
-            aciklamaEtiketi.Appearance.ForeColor = Color.Gray;
 
             butonAlani = new FlowLayoutPanel
             {
@@ -54,16 +44,37 @@ namespace SinemaBiletSistemi.UI.Modules
                 FlowDirection = FlowDirection.LeftToRight,
                 WrapContents = false,
                 BackColor = Color.Transparent,
-                Padding = new Padding(0, 8, 0, 0)
+                Padding = new Padding(0, 6, 0, 0)
             };
 
             UstPanel.Controls.Add(butonAlani);
-            UstPanel.Controls.Add(aciklamaEtiketi);
-            UstPanel.Controls.Add(baslikEtiketi);
+            UstPanel.Controls.Add(modulBandi);
             Controls.Add(UstPanel);
         }
 
-        /// <summary>Modülün asıl içeriğini (tablo vb.) başlığın altına yerleştirir.</summary>
+        /// <summary>Kendi karşılama bandı olan ekranlar (Ana Sayfa) için ortak başlık bandını gizler.</summary>
+        protected void BaslikBandiniGizle()
+        {
+            modulBandi.Visible = false;
+            UstPanel.Height = 52;
+        }
+
+        /// <summary>Başlığa göre uygun ikonu seçer; alt sınıflar ikon vermezse kullanılır.</summary>
+        private static string? IkonBul(string baslik) => baslik switch
+        {
+            "Ana Sayfa" => Ikonlar.AnaSayfa,
+            "Filmler" => Ikonlar.Film,
+            "Seanslar" => Ikonlar.Seans,
+            "Bilet Satışı" => Ikonlar.Bilet,
+            "Müşteriler" => Ikonlar.Musteri,
+            "Raporlar" => Ikonlar.Rapor,
+            "Kampanyalar" => Ikonlar.Kampanya,
+            "Kullanıcılar" => Ikonlar.Kullanicilar,
+            "Yapay Zekâ Asistanı" => Ikonlar.Asistan,
+            _ when baslik.StartsWith("Salon") => Ikonlar.Salon,
+            _ => Ikonlar.Bilgi
+        };
+
         protected void IcerikEkle(Control icerik)
         {
             icerik.Dock = DockStyle.Fill;

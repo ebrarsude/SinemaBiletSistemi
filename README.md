@@ -28,6 +28,10 @@ Uygulama bir sinema işletmesinin günlük ihtiyaçlarını karşılar:
 ## ✨ Özellikler
 
 ### 🌙 Görünüm
+- **Açılış ekranı:** uygulama açılırken veritabanı arka planda hazırlanır; bu sırada logo büyüyerek belirir, ilerleme çubuğu dolar ve durum mesajları ("Koltuklar diziliyor…") gösterilir
+- **Sinematik arka plan:** müşteri ekranında koyu zemin üzerinde mor/bordo ışık halkaları, projektör huzmesi ve soluk film şeridi (GDI+ ile çizilir, önbelleğe alınır)
+- **Film vitrini:** müşteri ekranının üstünde öne çıkan filmler bulanık afiş zemini, oyuncular, konu ve *Bilet Al* düğmesiyle birkaç saniyede bir yumuşak geçişle döner
+- **Modül başlık bantları:** yönetim ekranlarının her biri ikonlu, renk geçişli ortak bir başlık bandıyla açılır
 - Varsayılan olarak **koyu tema** (DevExpress WXI – Darkness); Görünüm menüsünden açık temalara geçilebilir, özel çizimler (kartlar, afişler, kiosk) seçilen temaya kendiliğinden uyum sağlar
 - **Film bilgileri:** yönetmen, oyuncular ve konu özeti; müşteri ekranında seans seçiminde afişin yanında gösterilir
 - **Yerel afiş klasörü:** proje klasöründeki `Afisler/` klasörüne film adıyla (ör. `kara-sovalye.jpg`) konan resimler açılışta afişi olmayan filmlere otomatik eklenir. Bu klasör `.gitignore` ile repoya gönderilmez (afişler hak sahiplerine aittir)
