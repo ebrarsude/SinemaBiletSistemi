@@ -10,13 +10,21 @@ namespace SinemaBiletSistemi.Business.Odeme
         public string Cvv { get; init; } = "";
     }
 
+    /// <summary>Bankadan dönen cevap: onaylandı ya da şu nedenle reddedildi.</summary>
     public sealed class OdemeSonucu
     {
+        public bool Onaylandi { get; init; }
         public string IslemNo { get; init; } = "";
         public string MaskeliKart { get; init; } = "";
         public string KartMarkasi { get; init; } = "";
         public decimal Tutar { get; init; }
         public DateTime Zaman { get; init; } = DateTime.Now;
+
+        /// <summary>Ret durumunda kısa neden (ör. "Yetersiz bakiye").</summary>
+        public string? RetNedeni { get; init; }
+
+        /// <summary>Ret durumunda müşteriye gösterilecek açıklama.</summary>
+        public string? RetAciklamasi { get; init; }
     }
 
     /// <summary>
@@ -25,7 +33,12 @@ namespace SinemaBiletSistemi.Business.Odeme
     /// </summary>
     public interface IOdemeServisi
     {
-        /// <summary>Kartı doğrular ve tutarı tahsil eder. Başarısızsa DogrulamaHatasi fırlatır.</summary>
+        /// <summary>Kart bilgilerinin biçimini kontrol eder (hata fırlatmaz).</summary>
+        KontrolSonucu KartiKontrolEt(KartBilgisi kart);
+
+        /// <summary>
+        /// Tutarı tahsil etmeyi dener. Banka reddederse hata fırlatmaz, Onaylandi = false döner.
+        /// </summary>
         OdemeSonucu OdemeAl(KartBilgisi kart, decimal tutar);
 
         /// <summary>Tahsil edilen tutarı iade eder (ör. koltuk o sırada başkasına satıldıysa).</summary>

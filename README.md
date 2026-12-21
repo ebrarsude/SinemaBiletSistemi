@@ -75,6 +75,7 @@ Uygulama bir sinema işletmesinin günlük ihtiyaçlarını karşılar:
 - Ödeme ekranı: sipariş özeti, iletişim bilgileri, yazıldıkça güncellenen **kredi kartı önizlemesi**
 - Kart doğrulama: **Luhn algoritması**, son kullanma tarihi, CVV; sonu `0002` olan kart "bakiye yetersiz" ile reddedilir
 - Ödeme `IOdemeServisi` arayüzü üzerinden yapılır (projede `SimuleOdemeServisi`; gerçek para çekilmez, kart bilgisi saklanmaz). Koltuk o sırada başkasına satılırsa ödeme otomatik iade edilir
+- Beklenen durumlar (eksik bilgi, hatalı kart, banka reddi, koltuğun az önce satılması) **istisna fırlatmaz**; `KontrolSonucu` / `OdemeSonucu` nesneleriyle bildirilir, ekran akışı hiç kesilmez
 - Müşteri telefon numarasıyla bulunur ya da otomatik kaydedilir; sonunda barkodlu **bilet görselleri** gösterilir
 - Test kartı: `4242 4242 4242 4242`, ileri bir tarih (ör. `12/29`), herhangi 3 haneli CVV
 

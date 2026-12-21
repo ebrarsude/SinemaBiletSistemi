@@ -124,27 +124,36 @@ namespace SinemaBiletSistemi.Business.Servisler
             return string.Join(" ", kelimeler);
         }
 
-        private static void Dogrula(Musteri m)
+        /// <summary>Müşteri bilgilerindeki ilk hatayı döndürür; sorun yoksa Tamam (hata fırlatmaz).</summary>
+        public static KontrolSonucu Kontrol(Musteri m)
         {
             if (string.IsNullOrWhiteSpace(m.Ad))
-                throw new DogrulamaHatasi("Müşterinin adı boş bırakılamaz.", nameof(Musteri.Ad));
+                return KontrolSonucu.Hata("Müşterinin adı boş bırakılamaz.", nameof(Musteri.Ad));
             if (!IsimDeseni.IsMatch(m.Ad) || m.Ad.Length > 50)
-                throw new DogrulamaHatasi("Ad yalnızca harflerden oluşmalı ve en fazla 50 karakter olmalıdır.", nameof(Musteri.Ad));
+                return KontrolSonucu.Hata("Ad yalnızca harflerden oluşmalı ve en fazla 50 karakter olmalıdır.", nameof(Musteri.Ad));
             if (string.IsNullOrWhiteSpace(m.Soyad))
-                throw new DogrulamaHatasi("Müşterinin soyadı boş bırakılamaz.", nameof(Musteri.Soyad));
+                return KontrolSonucu.Hata("Müşterinin soyadı boş bırakılamaz.", nameof(Musteri.Soyad));
             if (!IsimDeseni.IsMatch(m.Soyad) || m.Soyad.Length > 50)
-                throw new DogrulamaHatasi("Soyad yalnızca harflerden oluşmalı ve en fazla 50 karakter olmalıdır.", nameof(Musteri.Soyad));
+                return KontrolSonucu.Hata("Soyad yalnızca harflerden oluşmalı ve en fazla 50 karakter olmalıdır.", nameof(Musteri.Soyad));
             if (!Regex.IsMatch(m.Telefon, @"^05\d{2} \d{3} \d{2} \d{2}$"))
-                throw new DogrulamaHatasi("Telefon numarası 05XX XXX XX XX biçiminde, 11 haneli bir cep telefonu olmalıdır.", nameof(Musteri.Telefon));
+                return KontrolSonucu.Hata("Telefon numarası 05XX XXX XX XX biçiminde, 11 haneli bir cep telefonu olmalıdır.", nameof(Musteri.Telefon));
             if (m.Eposta != null && (!EpostaDeseni.IsMatch(m.Eposta) || m.Eposta.Length > 100))
-                throw new DogrulamaHatasi("Geçerli bir e-posta adresi girin (örnek: ad.soyad@mail.com).", nameof(Musteri.Eposta));
+                return KontrolSonucu.Hata("Geçerli bir e-posta adresi girin (örnek: ad.soyad@mail.com).", nameof(Musteri.Eposta));
             if (m.DogumTarihi.HasValue)
             {
                 if (m.DogumTarihi.Value.Date > DateTime.Today)
-                    throw new DogrulamaHatasi("Doğum tarihi bugünden sonra olamaz.", nameof(Musteri.DogumTarihi));
+                    return KontrolSonucu.Hata("Doğum tarihi bugünden sonra olamaz.", nameof(Musteri.DogumTarihi));
                 if (m.DogumTarihi.Value.Year < DateTime.Today.Year - 110)
-                    throw new DogrulamaHatasi("Doğum tarihi geçerli değil.", nameof(Musteri.DogumTarihi));
+                    return KontrolSonucu.Hata("Doğum tarihi geçerli değil.", nameof(Musteri.DogumTarihi));
             }
+            return KontrolSonucu.Tamam;
+        }
+
+        private static void Dogrula(Musteri m)
+        {
+            var kontrol = Kontrol(m);
+            if (!kontrol.Gecerli)
+                throw new DogrulamaHatasi(kontrol.Mesaj!, kontrol.Alan);
         }
     }
 }

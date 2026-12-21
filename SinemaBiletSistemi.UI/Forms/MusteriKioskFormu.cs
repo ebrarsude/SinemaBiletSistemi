@@ -292,14 +292,17 @@ namespace SinemaBiletSistemi.UI.Forms
 
             harita.SecimDegisti += (_, _) => Guncelle();
             turSecimi.SelectedIndexChanged += (_, _) => Guncelle();
-            devam.Click += (_, _) => Guvenli(() =>
+            devam.Click += (_, _) =>
             {
                 var liste = harita.SeciliKoltuklar.OrderBy(k => k.SiraHarfi).ThenBy(k => k.Numara).ToList();
                 if (seciliTur == BiletTuru.Cocuk && (int)film.YasSiniri >= 13)
-                    throw new DogrulamaHatasi($"\"{film.Ad}\" filmi {YasAciklamasi(film.YasSiniri)} olduğu için çocuk bileti alınamaz.");
+                {
+                    Mesaj.Uyari($"\"{film.Ad}\" filmi {YasAciklamasi(film.YasSiniri)} olduğu için çocuk bileti alınamaz. Lütfen başka bir bilet türü seçin.");
+                    return;
+                }
                 seciliKoltuklar = liste;
-                OdemeAdimi();
-            });
+                Guvenli(OdemeAdimi);
+            };
             Guncelle();
 
             var haritaKutusu = new PanelControl { Dock = DockStyle.Fill, Padding = new Padding(8) };
@@ -456,6 +459,34 @@ namespace SinemaBiletSistemi.UI.Forms
                 [nameof(KartBilgisi.Cvv)] = txtCvv
             };
 
+            void KartAlanlariniTemizle()
+            {
+                txtKartNo.Text = "";
+                txtSkt.Text = "";
+                txtCvv.Text = "";
+                onizleme.Numara = "";
+                onizleme.SonKullanma = "";
+                onizleme.Invalidate();
+                txtKartNo.Focus();
+            }
+
+            // Bir sorunu ekranda gösterir: ilgili kutuyu kırmızı işaretler ve kısa bir uyarı verir.
+            // Koltuk ya da seans sorunuysa müşteriyi koltuk seçimine geri götürür.
+            void SorunuGoster(KontrolSonucu sorun)
+            {
+                if (sorun.Alan != null && alanlar.TryGetValue(sorun.Alan, out var kutu) && kutu is BaseEdit edit)
+                {
+                    hatalar.SetError(edit, sorun.Mesaj);
+                    edit.Focus();
+                }
+                Mesaj.Uyari(sorun.Mesaj!, "Lütfen kontrol edin");
+
+                if (sorun.Alan == "Koltuk")
+                    KoltukAdimi(seans);
+                else if (sorun.Alan == "Seans")
+                    SeansAdimi(film);
+            }
+
             odeButonu.Click += async (_, _) =>
             {
                 hatalar.ClearErrors();
@@ -465,71 +496,76 @@ namespace SinemaBiletSistemi.UI.Forms
                     return;
                 }
 
+                var iletisim = new IletisimBilgisi { AdSoyad = txtAdSoyad.Text, Telefon = txtTelefon.Text, Eposta = txtEposta.Text };
+                var kart = new KartBilgisi { KartSahibi = txtKartSahibi.Text, KartNumarasi = txtKartNo.Text, SonKullanma = txtSkt.Text, Cvv = txtCvv.Text };
+
+                // 1) Önce her şeyi kontrol et (hata fırlatmaz)
+                var kontrol = satisServisi.OnKontrol(seans, koltuklar, iletisim, kart);
+                if (!kontrol.Gecerli)
+                {
+                    SorunuGoster(kontrol);
+                    return;
+                }
+
+                // 2) Ödeme
                 odeButonu.Enabled = false;
                 odeButonu.Text = "Ödeme işleniyor...";
                 bekleme.Visible = true;
                 Cursor = Cursors.WaitCursor;
+                OnlineSatisSonucu? sonuc = null;
+                string? beklenmeyenHata = null;
                 try
                 {
                     await Task.Delay(1300); // banka onayı bekleniyormuş gibi
-
-                    var sonuc = satisServisi.SatinAl(seans, koltuklar, seciliTur,
-                        new IletisimBilgisi { AdSoyad = txtAdSoyad.Text, Telefon = txtTelefon.Text, Eposta = txtEposta.Text },
-                        new KartBilgisi { KartSahibi = txtKartSahibi.Text, KartNumarasi = txtKartNo.Text, SonKullanma = txtSkt.Text, Cvv = txtCvv.Text });
-
-                    BiletAdimi(sonuc);
-                }
-                catch (OdemeReddiHatasi ret)
-                {
-                    // Banka reddetti: müşteriye ne yapmak istediğini sor
-                    using var pencere = new OdemeReddiFormu(ret.Neden, ret.Message, tutar);
-                    pencere.ShowDialog(this);
-                    switch (pencere.Secim)
-                    {
-                        case OdemeReddiFormu.Secenek.KoltuklariDegistir:
-                            KoltukAdimi(seans);
-                            break;
-                        case OdemeReddiFormu.Secenek.Vazgec:
-                            FilmAdimi();
-                            break;
-                        default:
-                            // Başka kart: kart alanlarını temizle, iletişim bilgileri kalsın
-                            txtKartNo.Text = "";
-                            txtSkt.Text = "";
-                            txtCvv.Text = "";
-                            onizleme.Numara = "";
-                            onizleme.SonKullanma = "";
-                            onizleme.Invalidate();
-                            txtKartNo.Focus();
-                            break;
-                    }
-                }
-                catch (DogrulamaHatasi ex)
-                {
-                    if (ex.Alan != null && alanlar.TryGetValue(ex.Alan, out var kutu) && kutu is BaseEdit edit)
-                    {
-                        hatalar.SetError(edit, ex.Message);
-                        edit.Focus();
-                    }
-                    Mesaj.Uyari(ex.Message, "Ödeme tamamlanamadı");
-
-                    // Koltuk o sırada satıldıysa koltuk seçimine geri dön
-                    if (ex.Message.Contains("koltu", StringComparison.OrdinalIgnoreCase) && ex.Alan == null)
-                        KoltukAdimi(seans);
+                    sonuc = satisServisi.SatinAl(seans, koltuklar, seciliTur, iletisim, kart);
                 }
                 catch (Exception ex)
                 {
-                    Mesaj.Hata("Beklenmeyen bir hata oluştu:\n\n" + ex.Message);
+                    // Yalnızca gerçekten beklenmeyen durumlar (ör. veritabanı erişilemedi) buraya düşer
+                    beklenmeyenHata = ex.Message;
                 }
                 finally
                 {
+                    Cursor = Cursors.Default;
                     if (!odeButonu.IsDisposed)
                     {
                         odeButonu.Enabled = true;
                         odeButonu.Text = $"{tutar:c2}  Öde";
                         bekleme.Visible = false;
                     }
-                    Cursor = Cursors.Default;
+                }
+
+                // 3) Sonuca göre devam
+                if (beklenmeyenHata != null)
+                {
+                    Mesaj.Uyari(beklenmeyenHata, "Ödeme tamamlanamadı");
+                    KoltukAdimi(seans);
+                    return;
+                }
+
+                if (sonuc!.Basarili)
+                {
+                    BiletAdimi(sonuc);
+                    return;
+                }
+
+                // Banka reddetti (ör. yetersiz bakiye): ekrandan çıkmadan seçenek sun
+                using var pencere = new OdemeReddiFormu(
+                    sonuc.Odeme.RetNedeni ?? "Ödeme onaylanmadı",
+                    sonuc.Odeme.RetAciklamasi ?? "Bankanız işlemi onaylamadı. Kartınızdan herhangi bir tutar çekilmedi.",
+                    tutar);
+                pencere.ShowDialog(this);
+                switch (pencere.Secim)
+                {
+                    case OdemeReddiFormu.Secenek.KoltuklariDegistir:
+                        KoltukAdimi(seans);
+                        break;
+                    case OdemeReddiFormu.Secenek.Vazgec:
+                        FilmAdimi();
+                        break;
+                    default:
+                        KartAlanlariniTemizle();
+                        break;
                 }
             };
 
