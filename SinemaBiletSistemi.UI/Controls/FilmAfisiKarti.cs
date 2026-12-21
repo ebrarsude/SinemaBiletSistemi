@@ -76,7 +76,7 @@ namespace SinemaBiletSistemi.UI.Controls
 
             // Afiş
             var afis = new RectangleF(kart.X + 6, kart.Y + 6, kart.Width - 12, 196);
-            Tema.AfisCiz(g, afis, Film.Ad, Film.Tur, Film.Puan, Film.YasSiniri, 1f, 9f);
+            Tema.AfisCiz(g, afis, Film.Ad, Film.Tur, Film.Puan, Film.YasSiniri, 1f, 9f, Film.Afis);
 
             // Alt bilgiler
             float x = kart.X + 10;

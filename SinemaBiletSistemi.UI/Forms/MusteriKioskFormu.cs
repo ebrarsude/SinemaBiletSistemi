@@ -879,7 +879,7 @@ namespace SinemaBiletSistemi.UI.Forms
                 using (var golgeYolu = Tema.Yuvarlak(new RectangleF(r.X + 3, r.Y + 6, r.Width, r.Height), 14))
                 using (var golge = new SolidBrush(Color.FromArgb(40, 0, 0, 0)))
                     g.FillPath(golge, golgeYolu);
-                Tema.AfisCiz(g, r, Film.Ad, Film.Tur, Film.Puan, Film.YasSiniri, 1.35f, 14f);
+                Tema.AfisCiz(g, r, Film.Ad, Film.Tur, Film.Puan, Film.YasSiniri, 1.35f, 14f, Film.Afis);
             }
         }
     }

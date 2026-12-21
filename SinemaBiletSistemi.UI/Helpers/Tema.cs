@@ -1,4 +1,6 @@
 using System.Drawing.Drawing2D;
+using System.IO;
+using System.Security.Cryptography;
 using DevExpress.LookAndFeel;
 using DevExpress.Utils.Frames;
 using SinemaBiletSistemi.Entities;
@@ -81,7 +83,7 @@ namespace SinemaBiletSistemi.UI.Helpers
         /// alt kısımda film adı, sol üstte puan, sağ üstte yaş rozeti.
         /// </summary>
         public static void AfisCiz(Graphics g, RectangleF r, string ad, FilmTuru tur, double puan,
-                                   YasSiniri yas, float olcek = 1f, float koseYaricapi = 10f)
+                                   YasSiniri yas, float olcek = 1f, float koseYaricapi = 10f, byte[]? resim = null)
         {
             var (ust, alt) = TurRenkleri(tur);
             using var sekil = Yuvarlak(r, koseYaricapi);
@@ -89,21 +91,35 @@ namespace SinemaBiletSistemi.UI.Helpers
             var eskiKirpma = g.Clip;
             g.SetClip(sekil, CombineMode.Intersect);
 
-            // Türe göre renkli soyut afiş
-            using (var zemin = new LinearGradientBrush(r, ust, alt, 70f))
-                g.FillRectangle(zemin, r);
-
-            using (var isik = new SolidBrush(Color.FromArgb(38, 255, 255, 255)))
+            var afisResmi = ResimGetir(resim);
+            if (afisResmi != null)
             {
-                g.FillEllipse(isik, r.Right - r.Width * 0.75f, r.Top - r.Width * 0.35f, r.Width * 1.1f, r.Width * 1.1f);
-                g.FillEllipse(isik, r.Left - r.Width * 0.45f, r.Top + r.Height * 0.38f, r.Width * 0.8f, r.Width * 0.8f);
+                // Resmi afiş alanını tamamen dolduracak şekilde ortalayıp kırp (cover)
+                float oran = Math.Max(r.Width / afisResmi.Width, r.Height / afisResmi.Height);
+                float w = afisResmi.Width * oran, h = afisResmi.Height * oran;
+                var eskiKalite = g.InterpolationMode;
+                g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                g.DrawImage(afisResmi, r.X + (r.Width - w) / 2, r.Y + (r.Height - h) / 2, w, h);
+                g.InterpolationMode = eskiKalite;
             }
+            else
+            {
+                // Resim yoksa türe göre renkli soyut afiş
+                using (var zemin = new LinearGradientBrush(r, ust, alt, 70f))
+                    g.FillRectangle(zemin, r);
 
-            // Film şeridi delikleri (sol kenar)
-            using var delik = new SolidBrush(Color.FromArgb(55, 0, 0, 0));
-            float d = 5 * olcek;
-            for (float y = r.Top + 8 * olcek; y < r.Bottom - d; y += d * 2.4f)
-                g.FillRectangle(delik, r.Left + 4 * olcek, y, d, d * 1.3f);
+                using (var isik = new SolidBrush(Color.FromArgb(38, 255, 255, 255)))
+                {
+                    g.FillEllipse(isik, r.Right - r.Width * 0.75f, r.Top - r.Width * 0.35f, r.Width * 1.1f, r.Width * 1.1f);
+                    g.FillEllipse(isik, r.Left - r.Width * 0.45f, r.Top + r.Height * 0.38f, r.Width * 0.8f, r.Width * 0.8f);
+                }
+
+                // Film şeridi delikleri (sol kenar)
+                using var delik = new SolidBrush(Color.FromArgb(55, 0, 0, 0));
+                float d = 5 * olcek;
+                for (float y = r.Top + 8 * olcek; y < r.Bottom - d; y += d * 2.4f)
+                    g.FillRectangle(delik, r.Left + 4 * olcek, y, d, d * 1.3f);
+            }
 
             // Yazının okunması için alttan koyulaşan gölge
             var altBolge = new RectangleF(r.Left, r.Top + r.Height * 0.45f, r.Width, r.Height * 0.55f + 1);
@@ -154,6 +170,37 @@ namespace SinemaBiletSistemi.UI.Helpers
             }
 
             g.Clip = eskiKirpma;
+        }
+
+        // ---------------- Afiş resimleri önbelleği ----------------
+        private static readonly Dictionary<string, Image?> resimOnbellegi = new();
+
+        /// <summary>Veritabanındaki resim baytlarını bir kez çözüp saklar (aynı resim her çizimde tekrar çözülmez).</summary>
+        public static Image? ResimGetir(byte[]? veri)
+        {
+            if (veri == null || veri.Length == 0)
+                return null;
+
+            string anahtar = Convert.ToHexString(SHA1.HashData(veri));
+            if (resimOnbellegi.TryGetValue(anahtar, out var hazir))
+                return hazir;
+
+            Image? resim;
+            try
+            {
+                using var akis = new MemoryStream(veri);
+                using var gecici = Image.FromStream(akis);
+                resim = new Bitmap(gecici); // akıştan bağımsız kopya
+            }
+            catch
+            {
+                resim = null; // bozuk resim: soyut afişe dönülür
+            }
+
+            if (resimOnbellegi.Count > 200)
+                resimOnbellegi.Clear();
+            resimOnbellegi[anahtar] = resim;
+            return resim;
         }
 
         public static GraphicsPath Yuvarlak(RectangleF r, float yaricap)

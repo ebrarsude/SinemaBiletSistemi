@@ -164,7 +164,7 @@ namespace SinemaBiletSistemi.UI.Controls
                 using (var golge = new SolidBrush(Color.FromArgb(70, 0, 0, 0)))
                     g.FillPath(golge, golgeYolu);
 
-                Tema.AfisCiz(g, r, f.Ad, f.Tur, f.Puan, f.YasSiniri, 0.72f, 8f);
+                Tema.AfisCiz(g, r, f.Ad, f.Tur, f.Puan, f.YasSiniri, 0.72f, 8f, f.Afis);
 
                 using var cerceve = new Pen(Color.FromArgb(70, 255, 255, 255));
                 using var cerceveYolu = Tema.Yuvarlak(r, 8);

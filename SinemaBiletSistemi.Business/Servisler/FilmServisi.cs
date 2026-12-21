@@ -71,8 +71,13 @@ namespace SinemaBiletSistemi.Business.Servisler
             uow.Kaydet();
         }
 
+        /// <summary>Afiş resmi en fazla 2 MB olabilir (ekran resmi küçültüp JPEG olarak kaydeder).</summary>
+        public const int EnBuyukAfisBoyutu = 2 * 1024 * 1024;
+
         private static void Dogrula(Film film)
         {
+            if (film.Afis != null && film.Afis.Length > EnBuyukAfisBoyutu)
+                throw new DogrulamaHatasi("Afiş resmi çok büyük (en fazla 2 MB).", nameof(Film.Afis));
             if (string.IsNullOrWhiteSpace(film.Ad))
                 throw new DogrulamaHatasi("Film adı boş bırakılamaz.", nameof(Film.Ad));
             if (film.Ad.Length > 150)

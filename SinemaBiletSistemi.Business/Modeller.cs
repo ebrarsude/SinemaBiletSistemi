@@ -183,6 +183,7 @@ namespace SinemaBiletSistemi.Business
         public double Puan { get; set; }
         public int BugunkuSeans { get; set; }
         public DateTime? SiradakiSeans { get; set; }
+        public byte[]? Afis { get; set; }
 
         public string TurAdi => Tur.Metin();
         public string YasMetni => YasSiniri == YasSiniri.GenelIzleyici ? "G" : $"{(int)YasSiniri}+";

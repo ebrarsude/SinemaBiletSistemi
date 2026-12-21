@@ -23,6 +23,9 @@ namespace SinemaBiletSistemi.Entities
 
         public bool VizyondaMi { get; set; } = true;
 
+        /// <summary>Afiş resmi (JPEG/PNG baytları). Boşsa türüne göre renkli bir afiş çizilir.</summary>
+        public byte[]? Afis { get; set; }
+
         public ICollection<Seans> Seanslar { get; set; } = new HashSet<Seans>();
 
         // ---- Ekranda gösterim için hesaplanan alanlar (veritabanına yazılmaz) ----

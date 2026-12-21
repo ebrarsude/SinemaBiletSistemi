@@ -3,6 +3,7 @@ using DevExpress.Utils;
 using DevExpress.XtraEditors;
 using DevExpress.XtraEditors.Controls;
 using DevExpress.XtraGrid;
+using DevExpress.XtraEditors.Repository;
 using DevExpress.XtraGrid.Views.Grid;
 using SinemaBiletSistemi.Business.Servisler;
 using SinemaBiletSistemi.Entities;
@@ -36,6 +37,18 @@ namespace SinemaBiletSistemi.UI.Modules
             var (g, v) = GridYardimcisi.Olustur();
             grid = g;
             view = v;
+            // Küçük afiş resmi (ilk sütun)
+            var afisEditoru = new RepositoryItemPictureEdit { SizeMode = PictureSizeMode.Zoom, NullText = " ", ShowMenu = false };
+            grid.RepositoryItems.Add(afisEditoru);
+            var afisKolonu = view.Columns.AddVisible(nameof(Film.Afis), "Afiş");
+            afisKolonu.ColumnEdit = afisEditoru;
+            afisKolonu.Width = 56;
+            afisKolonu.MinWidth = 50;
+            afisKolonu.OptionsColumn.FixedWidth = true;
+            afisKolonu.OptionsFilter.AllowFilter = false;
+            afisKolonu.OptionsColumn.AllowSort = DefaultBoolean.False;
+            view.RowHeight = 72;
+
             GridYardimcisi.Kolon(view, nameof(Film.Ad), "Film Adı", 230);
             GridYardimcisi.Kolon(view, nameof(Film.TurAdi), "Tür", 100);
             GridYardimcisi.Kolon(view, nameof(Film.SureMetni), "Süre", 90);

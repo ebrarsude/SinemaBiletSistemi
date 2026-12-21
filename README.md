@@ -29,7 +29,7 @@ Uygulama bir sinema işletmesinin günlük ihtiyaçlarını karşılar:
 
 ### 🌙 Görünüm
 - Varsayılan olarak **koyu tema** (DevExpress WXI – Darkness); Görünüm menüsünden açık temalara geçilebilir, özel çizimler (kartlar, afişler, kiosk) seçilen temaya kendiliğinden uyum sağlar
-- Film afişleri fotoğraf kullanılmadan, filmin türüne göre renklendirilmiş **kodla çizilen kartlar** olarak gösterilir (puan, yaş rozeti, film adı)
+- **Film afişleri:** Filmler → Düzenle → *Resim Seç...* ile her filme afiş resmi yüklenebilir (otomatik küçültülüp yerel veritabanında saklanır; veritabanı dosyası repoya gönderilmez). Afişi olmayan filmler türüne göre renklendirilmiş, kodla çizilen kartlarla gösterilir
 
 ### 🔐 Giriş Ekranı ve Yetkilendirme
 - Uygulama sinema temalı bir **giriş ekranı** ile açılır (kullanıcı adı + şifre)

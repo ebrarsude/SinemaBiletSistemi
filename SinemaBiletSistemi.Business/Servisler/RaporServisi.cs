@@ -80,6 +80,7 @@ namespace SinemaBiletSistemi.Business.Servisler
                         YasSiniri = f.YasSiniri,
                         SureDakika = f.SureDakika,
                         Puan = f.Puan,
+                        Afis = f.Afis,
                         BugunkuSeans = seanslar.Count,
                         SiradakiSeans = siradaki?.BaslangicZamani
                     };
