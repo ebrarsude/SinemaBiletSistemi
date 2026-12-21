@@ -32,7 +32,7 @@ namespace SinemaBiletSistemi.UI.Modules
         private readonly LabelControl lblFilm;
         private readonly LabelControl lblSeansBilgi;
 
-        private readonly ListBoxControl lstSepet;
+        private readonly BiletTuruSecici turSecici;
         private readonly ComboBoxEdit cmbBiletTuru;
         private readonly LookUpEdit lkMusteri;
         private readonly LabelControl lblToplam;
@@ -98,7 +98,7 @@ namespace SinemaBiletSistemi.UI.Modules
                 BosMetin = "Koltuk haritasını görmek için soldan bir seans seçin.",
                 IpucuMetni = KoltukIpucu
             };
-            harita.SecimDegisti += (_, _) => SepetiGuncelle();
+            harita.SecimDegisti += (_, _) => turSecici.Guncelle(harita.SeciliKoltuklar);
             harita.DoluKoltukTiklandi += (_, koltuk) => GuvenliCalistir(() => DoluKoltukIslemi(koltuk));
 
             var orta = new PanelControl { BorderStyle = BorderStyles.NoBorder, Padding = new Padding(10, 0, 10, 0) };
@@ -111,13 +111,24 @@ namespace SinemaBiletSistemi.UI.Modules
             var sepetDuzeni = new FormDuzeni(etiketGenisligi: 0);
             sepetDuzeni.Padding = new Padding(12, 10, 12, 10);
 
-            lstSepet = sepetDuzeni.Satir("", new ListBoxControl(), 170);
+            // Her koltuk için ayrı bilet türü (ör. 2 tam + 1 öğrenci)
+            turSecici = sepetDuzeni.Satir("", new BiletTuruSecici(), 170);
+            turSecici.FiyatHesapla = (koltuk, tur) => seciliSeans == null
+                ? 0
+                : BiletServisi.KoltukFiyati(seciliSeans.Fiyat, seciliSeans.SalonTipi, koltuk.Tip, tur);
+            turSecici.Degisti += (_, _) => { SepetiGuncelle(); harita.Invalidate(); };
+
+            // Kısayol: seçili bütün koltukları tek seferde aynı türe çevir
             cmbBiletTuru = sepetDuzeni.Satir("", new ComboBoxEdit());
             cmbBiletTuru.Properties.TextEditStyle = TextEditStyles.DisableTextEditor;
+            cmbBiletTuru.Properties.NullText = "Tümünü şu türe çevir...";
             foreach (var tip in BiletTipi.Tumu)
                 cmbBiletTuru.Properties.Items.Add(tip);
-            cmbBiletTuru.SelectedIndex = 0;
-            cmbBiletTuru.SelectedIndexChanged += (_, _) => { SepetiGuncelle(); harita.Invalidate(); };
+            cmbBiletTuru.SelectedIndexChanged += (_, _) =>
+            {
+                if (cmbBiletTuru.SelectedItem is BiletTipi tip)
+                    turSecici.TumunuAyarla(tip.Tur);
+            };
 
             lkMusteri = sepetDuzeni.Satir("", new LookUpEdit());
             lkMusteri.Properties.DisplayMember = nameof(MusteriSatiri.Gorunum);
@@ -174,7 +185,7 @@ namespace SinemaBiletSistemi.UI.Modules
             sagTaraf.Dock = DockStyle.Fill;
 
             IcerikEkle(bolme);
-            SepetiGuncelle();
+            turSecici.Guncelle(Array.Empty<KoltukDurum>()); // boş sepet mesajı + SepetiGuncelle
         }
 
         public override void Yenile()
@@ -282,20 +293,18 @@ namespace SinemaBiletSistemi.UI.Modules
             harita.Yukle(koltuklar);
         }
 
-        private BiletTuru SeciliBiletTuru() =>
-            (cmbBiletTuru.SelectedItem as BiletTipi)?.Tur ?? BiletTuru.Tam;
 
         private decimal KoltukFiyati(KoltukDurum koltuk) =>
             seciliSeans == null
                 ? 0
-                : BiletServisi.KoltukFiyati(seciliSeans.Fiyat, seciliSeans.SalonTipi, koltuk.Tip, SeciliBiletTuru());
+                : BiletServisi.KoltukFiyati(seciliSeans.Fiyat, seciliSeans.SalonTipi, koltuk.Tip, turSecici.TurGetir(koltuk.KoltukId));
 
         private string KoltukIpucu(KoltukDurum k)
         {
             if (k.Dolu)
                 return $"Koltuk {k.Kod}  •  DOLU\n{k.MusteriAdi} – {k.BiletTuruAdi} – {k.OdenenTutar:c2}\nİptal için tıklayın";
 
-            return $"Koltuk {k.Kod}  •  {k.Tip.Metin()}\n{KoltukFiyati(k):c2}  ({SeciliBiletTuru().Metin()})";
+            return $"Koltuk {k.Kod}  •  {k.Tip.Metin()}\n{KoltukFiyati(k):c2}  ({turSecici.TurGetir(k.KoltukId).Metin()})";
         }
 
         private void SepetiGuncelle()
@@ -303,15 +312,6 @@ namespace SinemaBiletSistemi.UI.Modules
             var secili = harita.SeciliKoltuklar
                 .OrderBy(k => k.SiraHarfi).ThenBy(k => k.Numara)
                 .ToList();
-
-            lstSepet.Items.Clear();
-            foreach (var k in secili)
-            {
-                string tipEki = k.Tip == KoltukTipi.Normal ? "" : $"  ({k.Tip.Metin()})";
-                lstSepet.Items.Add($"Koltuk {k.Kod}{tipEki}   —   {KoltukFiyati(k):c2}");
-            }
-            if (secili.Count == 0)
-                lstSepet.Items.Add("Henüz koltuk seçilmedi.");
 
             decimal toplam = secili.Sum(k => KoltukFiyati(k));
             lblToplam.Text = $"Toplam: {toplam:c2}";
@@ -324,7 +324,8 @@ namespace SinemaBiletSistemi.UI.Modules
             if (seciliSeans == null) return;
 
             int? musteriId = lkMusteri.EditValue is int id ? id : null;
-            var sonuc = biletServisi.SatisYap(seciliSeans.Id, harita.SeciliKoltukIdleri.ToList(), SeciliBiletTuru(), musteriId);
+            var koltukTurleri = harita.SeciliKoltukIdleri.ToDictionary(id => id, id => turSecici.TurGetir(id));
+            var sonuc = biletServisi.SatisYap(seciliSeans.Id, koltukTurleri, musteriId);
 
             var fis = new StringBuilder();
             fis.AppendLine($"Film:      {sonuc.FilmAdi}");
@@ -334,7 +335,7 @@ namespace SinemaBiletSistemi.UI.Modules
             fis.AppendLine($"Bilet:     {sonuc.BiletTuruAdi}");
             fis.AppendLine();
             foreach (var b in sonuc.Biletler)
-                fis.AppendLine($"  {b.KoltukKodu,-5} {b.OdenenTutar,12:c2}     {b.BiletKodu}");
+                fis.AppendLine($"  {b.KoltukKodu,-5} {b.TurAdi,-9} {b.OdenenTutar,12:c2}     {b.BiletKodu}");
             fis.AppendLine();
             fis.AppendLine($"TOPLAM:    {sonuc.Toplam:c2}");
 

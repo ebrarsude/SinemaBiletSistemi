@@ -65,9 +65,17 @@ namespace SinemaBiletSistemi.Business.Servisler
                 .ToList();
         }
 
-        public SatisSonucu SatisYap(int seansId, IEnumerable<int> koltukIdleri, BiletTuru tur, int? musteriId)
+        /// <summary>Bütün koltuklar aynı bilet türüyle satılır.</summary>
+        public SatisSonucu SatisYap(int seansId, IEnumerable<int> koltukIdleri, BiletTuru tur, int? musteriId) =>
+            SatisYap(seansId, koltukIdleri.Distinct().ToDictionary(id => id, _ => tur), musteriId);
+
+        /// <summary>
+        /// Her koltuk kendi bilet türüyle satılır (ör. A5 Tam, A6 Öğrenci).
+        /// Bütün biletler tek bir işlemde kaydedilir: biri kaydedilemezse hiçbiri kaydedilmez.
+        /// </summary>
+        public SatisSonucu SatisYap(int seansId, IReadOnlyDictionary<int, BiletTuru> koltukTurleri, int? musteriId)
         {
-            var idler = koltukIdleri.Distinct().ToList();
+            var idler = koltukTurleri.Keys.ToList();
 
             if (idler.Count == 0)
                 throw new DogrulamaHatasi("Lütfen koltuk haritasından en az bir koltuk seçin.");
@@ -92,8 +100,8 @@ namespace SinemaBiletSistemi.Business.Servisler
                           ?? throw new DogrulamaHatasi("Seçilen müşteri bulunamadı.", "Musteri");
 
             // Çok biçimlilik: her bilet türü kendi kuralını uygular (ör. çocuk bileti yaş kontrolü)
-            var biletTipi = BiletTipi.Getir(tur);
-            biletTipi.Dogrula(seans.Film!, musteri);
+            foreach (var tur in koltukTurleri.Values.Distinct())
+                BiletTipi.Getir(tur).Dogrula(seans.Film!, musteri);
 
             var koltuklar = uow.Koltuklar.Listele(k => idler.Contains(k.Id));
             if (koltuklar.Count != idler.Count || koltuklar.Any(k => k.SalonId != seans.SalonId))
@@ -116,11 +124,12 @@ namespace SinemaBiletSistemi.Business.Servisler
                 SalonAdi = seans.Salon!.Ad,
                 SeansZamani = seans.BaslangicZamani,
                 MusteriAdi = musteri?.AdSoyad ?? "Misafir",
-                BiletTuruAdi = biletTipi.Ad
+                BiletTuruAdi = TurOzeti(koltukTurleri.Values)
             };
 
             foreach (var koltuk in koltuklar.OrderBy(k => k.SiraHarfi).ThenBy(k => k.Numara))
             {
+                var tur = koltukTurleri[koltuk.Id];
                 var bilet = new Bilet
                 {
                     BiletKodu = $"SB{simdi:yyMMddHHmmss}-{koltuk.Kod}",
@@ -161,6 +170,13 @@ namespace SinemaBiletSistemi.Business.Servisler
 
             return sonuc;
         }
+
+        /// <summary>"2 Tam, 1 Öğrenci" gibi kısa özet.</summary>
+        public static string TurOzeti(IEnumerable<BiletTuru> turler) =>
+            string.Join(", ", turler
+                .GroupBy(t => t)
+                .OrderBy(g => g.Key)
+                .Select(g => $"{g.Count()} {BiletTipi.Getir(g.Key).Ad}"));
 
         /// <summary>Bileti iptal eder ve iade edilecek tutarı döndürür.</summary>
         public decimal IptalEt(int biletId)

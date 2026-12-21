@@ -39,9 +39,10 @@ namespace SinemaBiletSistemi.Business.Servisler
             this.odemeServisi = odemeServisi ?? new SimuleOdemeServisi();
         }
 
-        /// <summary>Seçilen koltukların, verilen bilet türüyle toplam tutarı.</summary>
-        public decimal Tutar(SeansSatiri seans, IEnumerable<KoltukDurum> koltuklar, BiletTuru tur) =>
-            koltuklar.Sum(k => BiletServisi.KoltukFiyati(seans.Fiyat, seans.SalonTipi, k.Tip, tur));
+        /// <summary>Seçilen koltukların, her birinin kendi bilet türüyle toplam tutarı.</summary>
+        public decimal Tutar(SeansSatiri seans, IEnumerable<KoltukDurum> koltuklar, IReadOnlyDictionary<int, BiletTuru> turler) =>
+            koltuklar.Sum(k => BiletServisi.KoltukFiyati(seans.Fiyat, seans.SalonTipi, k.Tip,
+                turler.TryGetValue(k.KoltukId, out var tur) ? tur : BiletTuru.Tam));
 
         /// <summary>
         /// Ödemeden önce her şeyi kontrol eder; ilk sorunu döndürür (hata fırlatmaz).
@@ -89,7 +90,7 @@ namespace SinemaBiletSistemi.Business.Servisler
         /// Satın alma. Ödeme reddedilirse hata fırlatmaz; Odeme.Onaylandi = false olan sonuç döner.
         /// </summary>
         public OnlineSatisSonucu SatinAl(SeansSatiri seans, IReadOnlyCollection<KoltukDurum> koltuklar,
-                                        BiletTuru tur, IletisimBilgisi iletisim, KartBilgisi kart)
+                                        IReadOnlyDictionary<int, BiletTuru> turler, IletisimBilgisi iletisim, KartBilgisi kart)
         {
             // Ekran önce OnKontrol'ü çağırır; buraya hatalı bilgiyle gelinmesi beklenmez
             var kontrol = OnKontrol(seans, koltuklar, iletisim, kart);
@@ -97,7 +98,7 @@ namespace SinemaBiletSistemi.Business.Servisler
                 throw new DogrulamaHatasi(kontrol.Mesaj!, kontrol.Alan);
 
             int musteriId = MusteriBulVeyaKaydet(iletisim);
-            decimal tutar = Tutar(seans, koltuklar, tur);
+            decimal tutar = Tutar(seans, koltuklar, turler);
 
             var odeme = odemeServisi.OdemeAl(kart, tutar);
             if (!odeme.Onaylandi)
@@ -105,7 +106,9 @@ namespace SinemaBiletSistemi.Business.Servisler
 
             try
             {
-                var satis = biletServisi.SatisYap(seans.Id, koltuklar.Select(k => k.KoltukId), tur, musteriId);
+                var koltukTurleri = koltuklar.ToDictionary(k => k.KoltukId,
+                    k => turler.TryGetValue(k.KoltukId, out var tur) ? tur : BiletTuru.Tam);
+                var satis = biletServisi.SatisYap(seans.Id, koltukTurleri, musteriId);
                 return new OnlineSatisSonucu { Satis = satis, Odeme = odeme };
             }
             catch (DogrulamaHatasi ex)

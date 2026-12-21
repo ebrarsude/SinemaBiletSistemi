@@ -39,7 +39,7 @@ namespace SinemaBiletSistemi.UI.Forms
         private VizyonFilmi? seciliFilm;
         private SeansSatiri? seciliSeans;
         private List<KoltukDurum> seciliKoltuklar = new();
-        private BiletTuru seciliTur = BiletTuru.Tam;
+        private Dictionary<int, BiletTuru> seciliTurler = new();
         private DateTime seciliGun = DateTime.Today;
 
         /// <summary>"Giriş ekranına dön" seçildiyse true; Program giriş ekranını yeniden açar.</summary>
@@ -226,6 +226,11 @@ namespace SinemaBiletSistemi.UI.Forms
                 $"{seans.FilmAdi}  ·  {seans.SalonAdi} ({seans.SalonTipiAdi})  ·  {seans.Baslangic.ToString("d MMMM dddd, HH:mm", Tr)}",
                 geri: ("← Seanslar", () => SeansAdimi(film)));
 
+            decimal Fiyat(KoltukDurum k, BiletTuru tur) => BiletServisi.KoltukFiyati(seans.Fiyat, seans.SalonTipi, k.Tip, tur);
+
+            // ---- Sağ panel: her koltuk için bilet türü + toplam ----
+            var turSecici = new BiletTuruSecici { Dock = DockStyle.Fill, FiyatHesapla = Fiyat };
+
             var harita = new KoltukHaritasiControl
             {
                 Dock = DockStyle.Fill,
@@ -234,76 +239,70 @@ namespace SinemaBiletSistemi.UI.Forms
                 // Müşteri ekranında dolu koltukların sahibi gösterilmez
                 IpucuMetni = k => k.Dolu
                     ? $"Koltuk {k.Kod}  •  dolu"
-                    : $"Koltuk {k.Kod}  •  {k.Tip.Metin()}\n{BiletServisi.KoltukFiyati(seans.Fiyat, seans.SalonTipi, k.Tip, seciliTur):c2}"
+                    : $"Koltuk {k.Kod}  •  {k.Tip.Metin()}\n{Fiyat(k, turSecici.TurGetir(k.KoltukId)):c2}"
             };
             harita.Yukle(biletServisi.KoltukDurumlari(seans.Id));
 
             seciliKoltuklar = new();
+            seciliTurler = new Dictionary<int, BiletTuru>();
 
-            // ---- Sağ panel: bilet türü + seçilenler + toplam ----
-            var sagPanel = new GroupControl { Text = "Seçiminiz", Dock = DockStyle.Right, Width = 340 };
-            var duzen = new FormDuzeni(etiketGenisligi: 0) { Padding = new Padding(14, 10, 14, 10) };
+            var sagPanel = new GroupControl { Text = "Seçiminiz", Dock = DockStyle.Right, Width = 360, Padding = new Padding(10) };
 
-            var turSecimi = duzen.Satir("", new RadioGroup(), 150);
-            foreach (var tip in BiletTipi.Tumu)
+            var fiyatBilgisi = new LabelControl
             {
-                string fiyat = BiletServisi.KoltukFiyati(seans.Fiyat, seans.SalonTipi, KoltukTipi.Normal, tip.Tur).ToString("c0");
-                turSecimi.Properties.Items.Add(new RadioGroupItem(tip.Tur, $"{tip.Ad}  —  {fiyat}"));
-            }
-            turSecimi.EditValue = seciliTur;
-            turSecimi.Properties.Appearance.Font = new Font("Segoe UI", 10f);
+                Dock = DockStyle.Top,
+                AutoSizeMode = LabelAutoSizeMode.Vertical,
+                AllowHtmlString = true,
+                Padding = new Padding(2, 4, 2, 8),
+                Text = "<b>Bilet fiyatları</b> (normal koltuk): " +
+                       string.Join("  ·  ", BiletTipi.Tumu.Select(t =>
+                           $"{t.Ad} {BiletServisi.KoltukFiyati(seans.Fiyat, seans.SalonTipi, KoltukTipi.Normal, t.Tur):c0}")) +
+                       "<br><color=gray>Her koltuk için bilet türünü ayrı seçebilirsiniz (ör. 2 tam + 1 öğrenci). " +
+                       "Öğrenci ve engelli biletlerinde girişte belge istenir.</color>"
+            };
+            fiyatBilgisi.Appearance.TextOptions.WordWrap = WordWrap.Wrap;
 
-            var turNotu = duzen.BilgiSatiri("Öğrenci ve engelli biletlerinde salona girişte belge istenir. " +
-                                            "VIP koltuklarda %25 fark uygulanır.", 46);
-            turNotu.Appearance.ForeColor = Color.Gray;
-
-            var secilenler = duzen.Satir("", new LabelControl { AutoSizeMode = LabelAutoSizeMode.None, AllowHtmlString = true }, 120);
-            secilenler.Appearance.TextOptions.VAlignment = VertAlignment.Top;
-            secilenler.Appearance.TextOptions.WordWrap = WordWrap.Wrap;
-            secilenler.Appearance.Font = new Font("Segoe UI", 10f);
-
-            var toplam = duzen.Satir("", new LabelControl { AutoSizeMode = LabelAutoSizeMode.None }, 40);
-            toplam.Appearance.Font = new Font("Segoe UI Semibold", 18f);
+            var alt = new Panel { Dock = DockStyle.Bottom, Height = 112, BackColor = Color.Transparent };
+            var toplam = new LabelControl { Dock = DockStyle.Top, Height = 46, AutoSizeMode = LabelAutoSizeMode.None };
+            toplam.Appearance.Font = new Font("Segoe UI Semibold", 17f);
             toplam.Appearance.ForeColor = Color.FromArgb(60, 192, 116);
             toplam.Appearance.TextOptions.HAlignment = HorzAlignment.Far;
+            var devam = AnaButon("Ödemeye Geç  →");
+            devam.Dock = DockStyle.Bottom;
+            devam.Height = 50;
+            alt.Controls.Add(toplam);
+            alt.Controls.Add(devam);
 
-            var devam = duzen.Satir("", AnaButon("Ödemeye Geç  →"), 50);
-            duzen.Bitir();
-            sagPanel.Controls.Add(duzen);
+            sagPanel.Controls.Add(turSecici);
+            sagPanel.Controls.Add(alt);
+            sagPanel.Controls.Add(fiyatBilgisi);
+            turSecici.BringToFront();
 
             void Guncelle()
             {
-                seciliTur = turSecimi.EditValue is BiletTuru t ? t : BiletTuru.Tam;
-                var liste = harita.SeciliKoltuklar.OrderBy(k => k.SiraHarfi).ThenBy(k => k.Numara).ToList();
-                if (liste.Count == 0)
-                {
-                    secilenler.Text = "<color=gray>Haritadan boş koltuklara tıklayın.<br>En fazla 10 koltuk seçebilirsiniz.</color>";
-                }
-                else
-                {
-                    secilenler.Text = $"<b>{liste.Count} koltuk:</b><br>" + string.Join("<br>", liste.Select(k =>
-                        $"{k.Kod}{(k.Tip == KoltukTipi.Normal ? "" : $" ({k.Tip.Metin()})")}  —  " +
-                        $"{BiletServisi.KoltukFiyati(seans.Fiyat, seans.SalonTipi, k.Tip, seciliTur):c2}"));
-                }
-                toplam.Text = $"Toplam: {satisServisi.Tutar(seans, liste, seciliTur):c2}";
-                devam.Enabled = liste.Count > 0;
+                int adet = harita.SeciliKoltuklar.Count;
+                toplam.Text = adet == 0
+                    ? "Toplam: ₺0,00"
+                    : $"{BiletServisi.TurOzeti(turSecici.Turler.Values)}  ·  {turSecici.Toplam:c2}";
+                devam.Enabled = adet > 0;
                 harita.Invalidate();
             }
 
-            harita.SecimDegisti += (_, _) => Guncelle();
-            turSecimi.SelectedIndexChanged += (_, _) => Guncelle();
+            harita.SecimDegisti += (_, _) => turSecici.Guncelle(harita.SeciliKoltuklar);
+            turSecici.Degisti += (_, _) => Guncelle();
             devam.Click += (_, _) =>
             {
-                var liste = harita.SeciliKoltuklar.OrderBy(k => k.SiraHarfi).ThenBy(k => k.Numara).ToList();
-                if (seciliTur == BiletTuru.Cocuk && (int)film.YasSiniri >= 13)
+                if (turSecici.Turler.Values.Contains(BiletTuru.Cocuk) && (int)film.YasSiniri >= 13)
                 {
-                    Mesaj.Uyari($"\"{film.Ad}\" filmi {YasAciklamasi(film.YasSiniri)} olduğu için çocuk bileti alınamaz. Lütfen başka bir bilet türü seçin.");
+                    Mesaj.Uyari($"\"{film.Ad}\" filmi {YasAciklamasi(film.YasSiniri)} olduğu için çocuk bileti alınamaz. " +
+                                "Lütfen o koltuk için başka bir bilet türü seçin.");
                     return;
                 }
-                seciliKoltuklar = liste;
+                seciliKoltuklar = harita.SeciliKoltuklar.OrderBy(k => k.SiraHarfi).ThenBy(k => k.Numara).ToList();
+                seciliTurler = new Dictionary<int, BiletTuru>(turSecici.Turler);
                 Guvenli(OdemeAdimi);
             };
-            Guncelle();
+            turSecici.Guncelle(Array.Empty<KoltukDurum>());
 
             var haritaKutusu = new PanelControl { Dock = DockStyle.Fill, Padding = new Padding(8) };
             haritaKutusu.Controls.Add(harita);
@@ -324,7 +323,8 @@ namespace SinemaBiletSistemi.UI.Forms
             var seans = seciliSeans!;
             var film = seciliFilm!;
             var koltuklar = seciliKoltuklar;
-            decimal tutar = satisServisi.Tutar(seans, koltuklar, seciliTur);
+            decimal tutar = satisServisi.Tutar(seans, koltuklar, seciliTurler);
+            BiletTuru TurGetir(KoltukDurum k) => seciliTurler.TryGetValue(k.KoltukId, out var t) ? t : BiletTuru.Tam;
 
             var sayfa = Sayfa("Ödeme", "İletişim ve kart bilgilerinizi girin. Biletleriniz ödeme onaylanınca hemen oluşturulur.",
                 geri: ("← Koltuklar", () => KoltukAdimi(seans)));
@@ -343,14 +343,14 @@ namespace SinemaBiletSistemi.UI.Forms
             ozet.Appearance.Font = new Font("Segoe UI", 10.5f);
             string satirlar = string.Join("<br>", koltuklar.Select(k =>
                 $"Koltuk {k.Kod}{(k.Tip == KoltukTipi.Normal ? "" : $" ({k.Tip.Metin()})")}  —  " +
-                $"{BiletServisi.KoltukFiyati(seans.Fiyat, seans.SalonTipi, k.Tip, seciliTur):c2}"));
+                $"{BiletTipi.Getir(TurGetir(k)).Ad}  —  {BiletServisi.KoltukFiyati(seans.Fiyat, seans.SalonTipi, k.Tip, TurGetir(k)):c2}"));
             ozet.Text =
                 $"<size=+5><b>{film.Ad}</b></size><br>" +
                 $"<color=gray>{film.TurAdi}  ·  {film.SureMetni}  ·  {YasAciklamasi(film.YasSiniri)}</color><br><br>" +
                 $"<b>Tarih:</b>  {seans.Baslangic.ToString("d MMMM yyyy, dddd", Tr)}<br>" +
                 $"<b>Saat:</b>  {seans.Baslangic:HH:mm} – {seans.Bitis:HH:mm}<br>" +
                 $"<b>Salon:</b>  {seans.SalonAdi} ({seans.SalonTipiAdi})<br>" +
-                $"<b>Bilet türü:</b>  {BiletTipi.Getir(seciliTur).Ad}<br><br>" +
+                $"<b>Biletler:</b>  {BiletServisi.TurOzeti(koltuklar.Select(TurGetir))}<br><br>" +
                 $"{satirlar}<br><br>" +
                 $"<size=+8><b><color=#3CC074>Toplam: {tutar:c2}</color></b></size>";
             ozetGrubu.Controls.Add(ozet);
@@ -517,7 +517,7 @@ namespace SinemaBiletSistemi.UI.Forms
                 try
                 {
                     await Task.Delay(1300); // banka onayı bekleniyormuş gibi
-                    sonuc = satisServisi.SatinAl(seans, koltuklar, seciliTur, iletisim, kart);
+                    sonuc = satisServisi.SatinAl(seans, koltuklar, seciliTurler, iletisim, kart);
                 }
                 catch (Exception ex)
                 {

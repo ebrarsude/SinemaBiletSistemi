@@ -74,6 +74,7 @@ Uygulama bir sinema işletmesinin günlük ihtiyaçlarını karşılar:
 - Salon tipine göre önerilen fiyat, otomatik hesaplanan bitiş saati
 
 ### 🛒 Müşteri Modu (Online Bilet)
+- Her koltuk için ayrı bilet türü seçilir (ör. kendisi için **Tam**, arkadaşı için **Öğrenci**); toplam ve tür özeti anında güncellenir
 - Giriş ekranındaki **"Müşteri olarak devam et"** ile şifresiz açılır; yönetim ekranlarına erişilemez
 - 5 adımlı akış, üstte adım göstergesiyle: **Film → Seans → Koltuk → Ödeme → Bilet**
 - Film afişlerinden seçim, gün ve seans kartları, salon koltuk haritası (dolu koltukların sahibi gösterilmez)
@@ -85,6 +86,7 @@ Uygulama bir sinema işletmesinin günlük ihtiyaçlarını karşılar:
 - Test kartı: `4242 4242 4242 4242`, ileri bir tarih (ör. `12/29`), herhangi 3 haneli CVV
 
 ### 🎟️ Bilet Satışı
+- **Karışık bilet türleri:** bir satışta her koltuk için ayrı tür seçilebilir (ör. 2 Tam + 1 Öğrenci); "tümünü şu türe çevir" kısayolu
 - Adım adım satış: **gün → film → seans → koltuk**; üstteki film kutusunda o gün oynayan filmler ve seans sayıları listelenir
 - Ana sayfadaki bir film afişine tıklayınca satış ekranı o film ve satışa açık ilk seans günüyle açılır
 - Sinema salonu görünümünde **özel çizilmiş koltuk haritası** (perde, sıra harfleri, koridor)
