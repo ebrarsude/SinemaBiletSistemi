@@ -379,11 +379,13 @@ namespace SinemaBiletSistemi.UI.Forms
             };
             fiyatBilgisi.Appearance.TextOptions.WordWrap = WordWrap.Wrap;
 
-            var alt = new Panel { Dock = DockStyle.Bottom, Height = 140, BackColor = Color.Transparent };
+            var alt = new Panel { Dock = DockStyle.Bottom, Height = 168, BackColor = Color.Transparent };
             var lblKampanya = new LabelControl { Dock = DockStyle.Top, Height = 28, AutoSizeMode = LabelAutoSizeMode.None, AllowHtmlString = true };
             lblKampanya.Appearance.Font = new Font("Segoe UI", 9.5f);
             lblKampanya.Appearance.TextOptions.HAlignment = HorzAlignment.Far;
-            var toplam = new LabelControl { Dock = DockStyle.Top, Height = 46, AutoSizeMode = LabelAutoSizeMode.None };
+            // İki satır: üstte bilet türleri (küçük), altta toplam tutar (büyük) — uzun tür listesi taşmasın
+            var toplam = new LabelControl { Dock = DockStyle.Top, Height = 74, AutoSizeMode = LabelAutoSizeMode.None, AllowHtmlString = true };
+            toplam.Appearance.TextOptions.WordWrap = WordWrap.Wrap;
             toplam.Appearance.Font = new Font("Segoe UI Semibold", 17f);
             toplam.Appearance.ForeColor = Color.FromArgb(60, 192, 116);
             toplam.Appearance.TextOptions.HAlignment = HorzAlignment.Far;
@@ -408,7 +410,7 @@ namespace SinemaBiletSistemi.UI.Forms
                     : "";
                 toplam.Text = adet == 0
                     ? "Toplam: ₺0,00"
-                    : $"{BiletServisi.TurOzeti(turSecici.Turler.Values)}  ·  {hesap.Toplam:c2}";
+                    : $"<size=10><color=gray>{BiletServisi.TurOzeti(turSecici.Turler.Values)}</color></size><br>Toplam: {hesap.Toplam:c2}";
                 devam.Enabled = adet > 0;
                 harita.Invalidate();
             }

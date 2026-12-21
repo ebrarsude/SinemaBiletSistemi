@@ -49,7 +49,9 @@ namespace SinemaBiletSistemi.Business.YapayZeka
                 .Select(t => t.Key)
                 .ToHashSet();
 
-            bool cocuk = Iceriyor(metin, "çocuk", "aile", "ailece", "küçük", "oğlum", "kızım", "yeğen");
+            // "çocuğumla", "çocuğum" gibi ekli hâllerde k → ğ olduğu için kök "çocu" ile aranır
+            bool cocuk = Iceriyor(metin, "çocu", "cocu", "aile", "ailece", "küçük", "minik", "oğlum", "oğlumla",
+                                  "kızım", "kızımla", "yeğen", "torun", "bebek");
             bool kisa = Iceriyor(metin, "kısa", "2 saatten az", "iki saatten az", "2 saatten kısa", "uzun olmasın");
             bool uzun = Iceriyor(metin, "uzun", "epik", "destansı");
             bool bugun = Iceriyor(metin, "bugün", "bu akşam", "bu gece", "şimdi", "hemen");
@@ -110,7 +112,13 @@ namespace SinemaBiletSistemi.Business.YapayZeka
             if (oneriler.Count == 0)
             {
                 sb.AppendLine("İsteğinize tam uyan bir film bulamadım. Vizyondaki en yüksek puanlı filmler şunlar:");
-                oneriler = adaylar.OrderByDescending(a => a.Film.Film.Puan).Take(3).ToList();
+                // Çocuk için istendiyse yaş sınırı uygun olmayan filmler yedek listede de önerilmez
+                oneriler = adaylar
+                    .Where(a => !cocuk || (int)a.Film.Film.YasSiniri <= 7)
+                    .OrderByDescending(a => a.Film.Film.Puan).Take(3).ToList();
+                if (oneriler.Count == 0)
+                    return "Şu anda vizyonda çocuklar için uygun (genel izleyici veya 7+) bir film bulunmuyor. " +
+                           "Önümüzdeki günlerde yeni seanslar eklendiğinde tekrar sorabilirsiniz.";
             }
             else
             {

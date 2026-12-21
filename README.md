@@ -267,18 +267,13 @@ Bağımlılık yönü: **UI → Business → DataAccess → Entities**. Arayüz 
 
 ## 📸 Ekran Görüntüleri
 
-<!-- Ekran görüntüleri docs/ klasörüne eklendikçe aşağıdaki satırların başındaki yorum işaretleri kaldırılacak -->
-<!--
-| Ana Sayfa | Bilet Satışı |
+| Açılış Ekranı | Ana Sayfa (Yönetici) |
 |---|---|
-| ![](docs/ana-sayfa.png) | ![](docs/bilet-satisi.png) |
+| ![Açılış ekranı](docs/acilis-ekrani.jpg) | ![Ana sayfa](docs/ana-sayfa.jpg) |
 
-| Raporlar | Yapay Zekâ Asistanı |
+| Müşteri: Koltuk Seçimi ve Film Asistanı | Müşteri: Yetersiz Bakiye |
 |---|---|
-| ![](docs/raporlar.png) | ![](docs/asistan.png) |
--->
-
-*Ekran görüntüleri eklenecek.*
+| ![Koltuk seçimi ve yapay zekâ asistanı](docs/koltuk-secimi-ve-asistan.jpg) | ![Yetersiz bakiye penceresi](docs/yetersiz-bakiye.jpg) |
 
 ---
 
