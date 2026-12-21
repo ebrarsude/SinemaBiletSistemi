@@ -26,6 +26,13 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Yerel film afişleri (repoya gönderilmez). Proje klasöründe "Afisler" varsa çıktıya kopyalanır. -->
+    <None Include="..\Afisler\*.*" Link="Afisler\%(Filename)%(Extension)" Condition="Exists('..\Afisler')">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\SinemaBiletSistemi.Entities\SinemaBiletSistemi.Entities.csproj" />
     <ProjectReference Include="..\SinemaBiletSistemi.Business\SinemaBiletSistemi.Business.csproj" />
   </ItemGroup>

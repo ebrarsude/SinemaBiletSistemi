@@ -108,3 +108,6 @@ $RECYCLE.BIN/
 *.bak
 *.swp
 *~
+
+# Yerel film afişleri (telif hakkı sahiplerine aittir, repoya gönderilmez)
+/Afisler/

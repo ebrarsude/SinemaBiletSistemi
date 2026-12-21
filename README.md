@@ -29,6 +29,8 @@ Uygulama bir sinema işletmesinin günlük ihtiyaçlarını karşılar:
 
 ### 🌙 Görünüm
 - Varsayılan olarak **koyu tema** (DevExpress WXI – Darkness); Görünüm menüsünden açık temalara geçilebilir, özel çizimler (kartlar, afişler, kiosk) seçilen temaya kendiliğinden uyum sağlar
+- **Film bilgileri:** yönetmen, oyuncular ve konu özeti; müşteri ekranında seans seçiminde afişin yanında gösterilir
+- **Yerel afiş klasörü:** proje klasöründeki `Afisler/` klasörüne film adıyla (ör. `kara-sovalye.jpg`) konan resimler açılışta afişi olmayan filmlere otomatik eklenir. Bu klasör `.gitignore` ile repoya gönderilmez (afişler hak sahiplerine aittir)
 - **Film afişleri:** Filmler → Düzenle → *Resim Seç...* ile her filme afiş resmi yüklenebilir (otomatik küçültülüp yerel veritabanında saklanır; veritabanı dosyası repoya gönderilmez). Afişi olmayan filmler türüne göre renklendirilmiş, kodla çizilen kartlarla gösterilir
 
 ### 🔐 Giriş Ekranı ve Yetkilendirme

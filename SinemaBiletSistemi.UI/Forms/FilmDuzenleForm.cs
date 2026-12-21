@@ -21,6 +21,7 @@ namespace SinemaBiletSistemi.UI.Forms
         private readonly SpinEdit spnSure;
         private readonly ComboBoxEdit cmbYas;
         private readonly TextEdit txtYonetmen;
+        private readonly TextEdit txtOyuncular;
         private readonly DateEdit dtVizyon;
         private readonly SpinEdit spnPuan;
         private readonly CheckEdit chkVizyonda;
@@ -29,7 +30,7 @@ namespace SinemaBiletSistemi.UI.Forms
         private byte[]? afisVerisi;
 
         public FilmDuzenleForm(Film? duzenlenecek = null)
-            : base(duzenlenecek == null ? "Yeni Film" : $"Film Düzenle – {duzenlenecek.Ad}", 560, 720)
+            : base(duzenlenecek == null ? "Yeni Film" : $"Film Düzenle – {duzenlenecek.Ad}", 560, 760)
         {
             film = duzenlenecek ?? new Film
             {
@@ -52,6 +53,7 @@ namespace SinemaBiletSistemi.UI.Forms
             Secenekler.Doldur(cmbYas, Secenekler.YasSinirlari, film.YasSiniri);
 
             txtYonetmen = Duzen.Satir("Yönetmen", MetinKutusu(film.Yonetmen, 100));
+            txtOyuncular = Duzen.Satir("Oyuncular", MetinKutusu(film.Oyuncular, 300, "Virgülle ayırın: Oyuncu 1, Oyuncu 2"));
             dtVizyon = Duzen.Satir("Vizyon tarihi", TarihKutusu(film.VizyonTarihi));
             spnPuan = Duzen.Satir("Puan (0 – 10)", SayiKutusu((decimal)film.Puan, 0, 10, 0.1m, ondalikli: true));
             spnPuan.Properties.DisplayFormat.FormatType = DevExpress.Utils.FormatType.Numeric;
@@ -103,6 +105,7 @@ namespace SinemaBiletSistemi.UI.Forms
             AlanEsle(nameof(Film.Tur), cmbTur);
             AlanEsle(nameof(Film.SureDakika), spnSure);
             AlanEsle(nameof(Film.Yonetmen), txtYonetmen);
+            AlanEsle(nameof(Film.Oyuncular), txtOyuncular);
             AlanEsle(nameof(Film.VizyonTarihi), dtVizyon);
             AlanEsle(nameof(Film.Puan), spnPuan);
             AlanEsle(nameof(Film.Aciklama), memAciklama);
@@ -116,6 +119,7 @@ namespace SinemaBiletSistemi.UI.Forms
             film.SureDakika = (int)spnSure.Value;
             film.YasSiniri = Secenekler.Deger(cmbYas, film.YasSiniri);
             film.Yonetmen = txtYonetmen.Text;
+            film.Oyuncular = txtOyuncular.Text;
             film.VizyonTarihi = dtVizyon.EditValue == null ? DateTime.Today : dtVizyon.DateTime.Date;
             film.Puan = Math.Round((double)spnPuan.Value, 1);
             film.VizyondaMi = chkVizyonda.Checked;

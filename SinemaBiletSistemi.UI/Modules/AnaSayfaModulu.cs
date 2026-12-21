@@ -224,7 +224,9 @@ namespace SinemaBiletSistemi.UI.Modules
                     else
                         this.modulAc?.Invoke("Bilet Satışı");
                 };
-                afisIpucu.SetToolTip(kart, $"{film.Ad}\n{film.TurAdi} · {film.SureMetni} · {film.YasMetni}\n{film.SeansMetni}");
+                afisIpucu.SetToolTip(kart, $"{film.Ad}\n{film.TurAdi} · {film.SureMetni} · {film.YasMetni}" +
+                    (string.IsNullOrWhiteSpace(film.Oyuncular) ? "" : $"\nOyuncular: {film.Oyuncular}") +
+                    $"\n{film.SeansMetni}");
                 afisSeridi.Controls.Add(kart);
             }
 

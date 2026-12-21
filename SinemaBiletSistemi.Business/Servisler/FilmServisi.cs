@@ -35,6 +35,7 @@ namespace SinemaBiletSistemi.Business.Servisler
             film.Ad = (film.Ad ?? "").Trim();
             film.Yonetmen = string.IsNullOrWhiteSpace(film.Yonetmen) ? null : film.Yonetmen.Trim();
             film.Aciklama = string.IsNullOrWhiteSpace(film.Aciklama) ? null : film.Aciklama.Trim();
+            film.Oyuncular = string.IsNullOrWhiteSpace(film.Oyuncular) ? null : film.Oyuncular.Trim();
 
             Dogrula(film);
 
@@ -76,6 +77,8 @@ namespace SinemaBiletSistemi.Business.Servisler
 
         private static void Dogrula(Film film)
         {
+            if (film.Oyuncular?.Length > 300)
+                throw new DogrulamaHatasi("Oyuncular en fazla 300 karakter olabilir.", nameof(Film.Oyuncular));
             if (film.Afis != null && film.Afis.Length > EnBuyukAfisBoyutu)
                 throw new DogrulamaHatasi("Afiş resmi çok büyük (en fazla 2 MB).", nameof(Film.Afis));
             if (string.IsNullOrWhiteSpace(film.Ad))

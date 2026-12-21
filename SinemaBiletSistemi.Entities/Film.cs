@@ -14,6 +14,9 @@ namespace SinemaBiletSistemi.Entities
 
         public string? Yonetmen { get; set; }
 
+        /// <summary>Başrol oyuncuları, virgülle ayrılmış (ör. "Matthew McConaughey, Anne Hathaway").</summary>
+        public string? Oyuncular { get; set; }
+
         public DateTime VizyonTarihi { get; set; } = DateTime.Today;
 
         /// <summary>0 ile 10 arasında izleyici puanı.</summary>

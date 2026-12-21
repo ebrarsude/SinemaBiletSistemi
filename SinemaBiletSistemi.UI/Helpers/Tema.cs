@@ -121,24 +121,28 @@ namespace SinemaBiletSistemi.UI.Helpers
                     g.FillRectangle(delik, r.Left + 4 * olcek, y, d, d * 1.3f);
             }
 
-            // Yazının okunması için alttan koyulaşan gölge
-            var altBolge = new RectangleF(r.Left, r.Top + r.Height * 0.45f, r.Width, r.Height * 0.55f + 1);
-            using (var golge = new LinearGradientBrush(altBolge, Color.FromArgb(0, 0, 0, 0), Color.FromArgb(170, 0, 0, 0), 90f))
-                g.FillRectangle(golge, altBolge);
-
-            // Film adı
-            using (var adFont = new Font("Segoe UI Semibold", Math.Max(7f, 13f * olcek)))
-            using (var beyaz = new SolidBrush(Color.White))
+            // Gerçek afişlerde film adı zaten yazılıdır; yalnızca çizilen afişlere ad eklenir
+            if (afisResmi == null)
             {
-                var bicim = new StringFormat
+                // Yazının okunması için alttan koyulaşan gölge
+                var altBolge = new RectangleF(r.Left, r.Top + r.Height * 0.45f, r.Width, r.Height * 0.55f + 1);
+                using (var golge = new LinearGradientBrush(altBolge, Color.FromArgb(0, 0, 0, 0), Color.FromArgb(170, 0, 0, 0), 90f))
+                    g.FillRectangle(golge, altBolge);
+
+                // Film adı
+                using (var adFont = new Font("Segoe UI Semibold", Math.Max(7f, 13f * olcek)))
+                using (var beyaz = new SolidBrush(Color.White))
                 {
-                    Alignment = StringAlignment.Near,
-                    LineAlignment = StringAlignment.Far,
-                    Trimming = StringTrimming.EllipsisWord
-                };
-                var yaziAlani = new RectangleF(r.Left + 12 * olcek, r.Top + r.Height * 0.4f,
-                                               r.Width - 20 * olcek, r.Height * 0.6f - 10 * olcek);
-                g.DrawString(ad, adFont, beyaz, yaziAlani, bicim);
+                    var bicim = new StringFormat
+                    {
+                        Alignment = StringAlignment.Near,
+                        LineAlignment = StringAlignment.Far,
+                        Trimming = StringTrimming.EllipsisWord
+                    };
+                    var yaziAlani = new RectangleF(r.Left + 12 * olcek, r.Top + r.Height * 0.4f,
+                                                   r.Width - 20 * olcek, r.Height * 0.6f - 10 * olcek);
+                    g.DrawString(ad, adFont, beyaz, yaziAlani, bicim);
+                }
             }
 
             // Puan (sol üst)

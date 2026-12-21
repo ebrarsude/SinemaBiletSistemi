@@ -149,6 +149,27 @@ namespace SinemaBiletSistemi.UI.Forms
             sag.Appearance.BackColor = Color.Transparent;
             sag.Appearance.Options.UseBackColor = true;
 
+            // Film hakkında: yönetmen, oyuncular ve konu
+            var filmBilgisi = new LabelControl
+            {
+                Dock = DockStyle.Top,
+                AutoSizeMode = LabelAutoSizeMode.Vertical,
+                AllowHtmlString = true,
+                Padding = new Padding(0, 0, 0, 6)
+            };
+            filmBilgisi.Appearance.Font = new Font("Segoe UI", 10.5f);
+            filmBilgisi.Appearance.ForeColor = Tema.Yazi;
+            filmBilgisi.Appearance.TextOptions.WordWrap = WordWrap.Wrap;
+            var bilgiSatirlari = new List<string>();
+            if (!string.IsNullOrWhiteSpace(film.Yonetmen))
+                bilgiSatirlari.Add($"<b>Yönetmen:</b>  {film.Yonetmen}");
+            if (!string.IsNullOrWhiteSpace(film.Oyuncular))
+                bilgiSatirlari.Add($"<b>Oyuncular:</b>  {film.Oyuncular}");
+            if (!string.IsNullOrWhiteSpace(film.Aciklama))
+                bilgiSatirlari.Add($"<br><b>Konusu</b><br>{film.Aciklama}");
+            filmBilgisi.Text = string.Join("<br>", bilgiSatirlari);
+            filmBilgisi.Visible = bilgiSatirlari.Count > 0;
+
             var gunBasligi = AraBaslik("Gün seçin");
             var gunSeridi = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 76, BackColor = Color.Transparent, WrapContents = false, AutoScroll = true };
             var seansBasligi = AraBaslik("Seans seçin");
@@ -175,6 +196,7 @@ namespace SinemaBiletSistemi.UI.Forms
                                $"<color=#3CC074><b>{seans.Fiyat:c0}</b></color>  ·  <color=gray>{seans.Bos} boş koltuk</color>"
                     };
                     buton.Appearance.TextOptions.HAlignment = HorzAlignment.Center;
+                    buton.Appearance.TextOptions.WordWrap = WordWrap.Wrap;   // <br> ile alt satıra geçebilsin
                     buton.Appearance.Font = new Font("Segoe UI", 10f);
                     buton.Click += (_, _) => Guvenli(() => KoltukAdimi(seans));
                     seansAlani.Controls.Add(buton);
@@ -196,6 +218,7 @@ namespace SinemaBiletSistemi.UI.Forms
                     Text = $"<b>{ust}</b><br><size=+3>{gun.ToString("d MMM", Tr)}</size>"
                 };
                 gunButonu.Appearance.TextOptions.HAlignment = HorzAlignment.Center;
+                gunButonu.Appearance.TextOptions.WordWrap = WordWrap.Wrap;
                 var buGun = gun;
                 gunButonu.CheckedChanged += (_, _) =>
                 {
@@ -211,6 +234,7 @@ namespace SinemaBiletSistemi.UI.Forms
             sag.Controls.Add(seansBasligi);
             sag.Controls.Add(gunSeridi);
             sag.Controls.Add(gunBasligi);
+            sag.Controls.Add(filmBilgisi);
 
             sayfa.Controls.Add(sag);
             sayfa.Controls.Add(afis);

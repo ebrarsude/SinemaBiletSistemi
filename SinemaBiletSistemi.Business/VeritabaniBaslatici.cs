@@ -23,6 +23,8 @@ namespace SinemaBiletSistemi.Business
             EksikTablolariOlustur(db);
             EksikSutunlariEkle(db);
             OrnekVeriOlusturucu.Olustur(db);
+            OrnekFilmBilgileri.Uygula(db);
+            YerelAfisler.Yukle(db, Path.Combine(AppContext.BaseDirectory, "Afisler"));
             KullaniciServisi.VarsayilanKullanicilariOlustur(db);
             KampanyaServisi.VarsayilanKampanyalariOlustur(db);
 
