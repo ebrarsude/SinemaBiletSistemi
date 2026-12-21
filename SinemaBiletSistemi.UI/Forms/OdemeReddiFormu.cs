@@ -34,19 +34,19 @@ namespace SinemaBiletSistemi.UI.Forms
             StartPosition = FormStartPosition.CenterParent;
             ClientSize = new Size(520, 420);
             IconOptions.SvgImage = Ikonlar.Getir(Ikonlar.Iptal);
-            Appearance.BackColor = Color.White;
+            Appearance.BackColor = Tema.KartZemini;
             Appearance.Options.UseBackColor = true;
 
             var simge = new UyariSimgesi { Location = new Point((520 - 72) / 2, 22), Size = new Size(72, 72) };
 
-            var lblBaslik = Etiket(neden, new Font("Segoe UI Semibold", 17f), Color.FromArgb(200, 40, 50), 30, 104, 460, 36);
+            var lblBaslik = Etiket(neden, new Font("Segoe UI Semibold", 17f), Tema.Koyu ? Color.FromArgb(255, 110, 120) : Color.FromArgb(200, 40, 50), 30, 104, 460, 36);
             lblBaslik.Appearance.TextOptions.HAlignment = HorzAlignment.Center;
 
-            var lblAciklama = Etiket(aciklama, new Font("Segoe UI", 10.5f), Color.FromArgb(80, 86, 100), 30, 142, 460, 62);
+            var lblAciklama = Etiket(aciklama, new Font("Segoe UI", 10.5f), Tema.SolukYazi, 30, 142, 460, 62);
             lblAciklama.Appearance.TextOptions.HAlignment = HorzAlignment.Center;
             lblAciklama.Appearance.TextOptions.WordWrap = WordWrap.Wrap;
 
-            var lblSoru = Etiket("Nasıl devam etmek istersiniz?", new Font("Segoe UI Semibold", 10.5f), Color.FromArgb(40, 44, 56), 30, 212, 460, 24);
+            var lblSoru = Etiket("Nasıl devam etmek istersiniz?", new Font("Segoe UI Semibold", 10.5f), Tema.Yazi, 30, 212, 460, 24);
             lblSoru.Appearance.TextOptions.HAlignment = HorzAlignment.Center;
 
             var btnBaskaKart = SecenekButonu($"Başka bir kartla öde  ({tutar:c2})", Ikonlar.Onay, 244, ana: true);
@@ -130,7 +130,7 @@ namespace SinemaBiletSistemi.UI.Forms
                 g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
 
                 var dis = new RectangleF(2, 2, Width - 5, Height - 5);
-                using (var halka = new SolidBrush(Color.FromArgb(255, 235, 236)))
+                using (var halka = new SolidBrush(Tema.Koyu ? Color.FromArgb(70, 34, 40) : Color.FromArgb(255, 235, 236)))
                     g.FillEllipse(halka, dis);
 
                 // Küçük kart çizimi
@@ -143,7 +143,7 @@ namespace SinemaBiletSistemi.UI.Forms
 
                 // Sağ altta çarpı rozeti
                 var rozet = new RectangleF(Width * 0.58f, Height * 0.56f, Width * 0.28f, Height * 0.28f);
-                using (var beyaz = new SolidBrush(Color.White))
+                using (var beyaz = new SolidBrush(Tema.KartZemini))
                     g.FillEllipse(beyaz, RectangleF.Inflate(rozet, 2, 2));
                 using (var kirmizi = new SolidBrush(Color.FromArgb(200, 40, 50)))
                     g.FillEllipse(kirmizi, rozet);

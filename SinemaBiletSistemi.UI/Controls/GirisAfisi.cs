@@ -131,8 +131,8 @@ namespace SinemaBiletSistemi.UI.Controls
             using var soluk = new SolidBrush(Color.FromArgb(190, 255, 255, 255));
 
             float yaziY = logoY + 78;
-            g.DrawString("Sinema Bilet Sistemi", baslikFont, beyazFirca, new RectangleF(0, yaziY, alan.Width, 38), ortala);
-            g.DrawString("Bilet satış ve koltuk takip otomasyonu", altFont, soluk, new RectangleF(0, yaziY + 38, alan.Width, 24), ortala);
+            g.DrawString(Marka.Ad, baslikFont, beyazFirca, new RectangleF(0, yaziY, alan.Width, 38), ortala);
+            g.DrawString(Marka.Slogan, altFont, soluk, new RectangleF(0, yaziY + 38, alan.Width, 24), ortala);
         }
 
         /// <summary>"Bu hafta vizyonda" başlığı altında üç küçük film afişi.</summary>

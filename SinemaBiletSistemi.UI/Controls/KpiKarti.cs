@@ -1,6 +1,8 @@
 using System.ComponentModel;
 using System.Drawing.Drawing2D;
 
+using SinemaBiletSistemi.UI.Helpers;
+
 namespace SinemaBiletSistemi.UI.Controls
 {
     /// <summary>
@@ -43,15 +45,15 @@ namespace SinemaBiletSistemi.UI.Controls
 
             var kart = new RectangleF(1, 1, Width - 3, Height - 3);
             using var yol = Yuvarlak(kart, 10);
-            using var dolgu = new SolidBrush(Color.White);
-            using var kenar = new Pen(Color.FromArgb(225, 228, 235));
+            using var dolgu = new SolidBrush(Tema.KartZemini);
+            using var kenar = new Pen(Tema.KartKenari);
             g.FillPath(dolgu, yol);
 
             // Sağ üst köşede kartın renginde yumuşak süs halkaları
             var eskiKirpma = g.Clip;
             g.SetClip(yol, CombineMode.Intersect);
-            using (var halka1 = new SolidBrush(Color.FromArgb(26, Vurgu)))
-            using (var halka2 = new SolidBrush(Color.FromArgb(16, Vurgu)))
+            using (var halka1 = new SolidBrush(Color.FromArgb(Tema.Koyu ? 40 : 26, Vurgu)))
+            using (var halka2 = new SolidBrush(Color.FromArgb(Tema.Koyu ? 26 : 16, Vurgu)))
             {
                 float cap = Math.Min(kart.Height * 1.1f, 120);
                 g.FillEllipse(halka1, kart.Right - cap * 0.62f, kart.Top - cap * 0.42f, cap, cap);
@@ -71,8 +73,8 @@ namespace SinemaBiletSistemi.UI.Controls
             using var baslikFont = new Font("Segoe UI", 9.5f);
             using var degerFont = new Font("Segoe UI Semibold", Math.Clamp(Math.Min(Height / 4.2f, Width / 8f), 13f, 24f));
             using var aciklamaFont = new Font("Segoe UI", 8.5f);
-            using var griFirca = new SolidBrush(Color.FromArgb(110, 117, 130));
-            using var koyuFirca = new SolidBrush(Color.FromArgb(32, 36, 46));
+            using var griFirca = new SolidBrush(Tema.SolukYazi);
+            using var koyuFirca = new SolidBrush(Tema.Yazi);
             using var vurguFirca = new SolidBrush(Vurgu);
 
             var tekSatir = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap };

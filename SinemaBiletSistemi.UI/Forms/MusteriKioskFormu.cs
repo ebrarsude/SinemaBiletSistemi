@@ -47,13 +47,13 @@ namespace SinemaBiletSistemi.UI.Forms
 
         public MusteriKioskFormu()
         {
-            Text = "Sinema Bilet Sistemi – Online Bilet";
+            Text = $"{Marka.Ad} – Online Bilet";
             IconOptions.SvgImage = Ikonlar.Getir(Ikonlar.Bilet);
             StartPosition = FormStartPosition.CenterScreen;
             Size = new Size(1280, 800);
             MinimumSize = new Size(1080, 700);
             WindowState = FormWindowState.Maximized;
-            Appearance.BackColor = Color.FromArgb(244, 245, 250);
+            Appearance.BackColor = Tema.SayfaZemini;
             Appearance.Options.UseBackColor = true;
 
             baslik = new KioskBasligi { Dock = DockStyle.Top, Height = 84 };
@@ -64,7 +64,7 @@ namespace SinemaBiletSistemi.UI.Forms
             };
 
             icerik = new PanelControl { Dock = DockStyle.Fill, BorderStyle = BorderStyles.NoBorder, Padding = new Padding(28, 18, 28, 18) };
-            icerik.Appearance.BackColor = Color.FromArgb(244, 245, 250);
+            icerik.Appearance.BackColor = Tema.SayfaZemini;
             icerik.Appearance.Options.UseBackColor = true;
 
             Controls.Add(icerik);
@@ -167,7 +167,7 @@ namespace SinemaBiletSistemi.UI.Forms
                         Cursor = Cursors.Hand,
                         Text = $"<size=+9><b>{seans.Baslangic:HH:mm}</b></size><br>" +
                                $"{seans.SalonAdi}  ·  {seans.SalonTipiAdi}<br>" +
-                               $"<color=#2E9E5A><b>{seans.Fiyat:c0}</b></color>  ·  <color=gray>{seans.Bos} boş koltuk</color>"
+                               $"<color=#3CC074><b>{seans.Fiyat:c0}</b></color>  ·  <color=gray>{seans.Bos} boş koltuk</color>"
                     };
                     buton.Appearance.TextOptions.HAlignment = HorzAlignment.Center;
                     buton.Appearance.Font = new Font("Segoe UI", 10f);
@@ -264,7 +264,7 @@ namespace SinemaBiletSistemi.UI.Forms
 
             var toplam = duzen.Satir("", new LabelControl { AutoSizeMode = LabelAutoSizeMode.None }, 40);
             toplam.Appearance.Font = new Font("Segoe UI Semibold", 18f);
-            toplam.Appearance.ForeColor = Color.FromArgb(46, 140, 80);
+            toplam.Appearance.ForeColor = Color.FromArgb(60, 192, 116);
             toplam.Appearance.TextOptions.HAlignment = HorzAlignment.Far;
 
             var devam = duzen.Satir("", AnaButon("Ödemeye Geç  →"), 50);
@@ -352,7 +352,7 @@ namespace SinemaBiletSistemi.UI.Forms
                 $"<b>Salon:</b>  {seans.SalonAdi} ({seans.SalonTipiAdi})<br>" +
                 $"<b>Bilet türü:</b>  {BiletTipi.Getir(seciliTur).Ad}<br><br>" +
                 $"{satirlar}<br><br>" +
-                $"<size=+8><b><color=#2E8C50>Toplam: {tutar:c2}</color></b></size>";
+                $"<size=+8><b><color=#3CC074>Toplam: {tutar:c2}</color></b></size>";
             ozetGrubu.Controls.Add(ozet);
 
             // ---- Sağda form ----
@@ -394,7 +394,7 @@ namespace SinemaBiletSistemi.UI.Forms
                 $"Bu bir ders projesi için hazırlanmış örnek (simülasyon) ödeme ekranıdır: gerçek ödeme alınmaz, kart bilgileri " +
                 $"hiçbir yere kaydedilmez. Denemek için {SimuleOdemeServisi.TestKarti} kartını, ileri bir son kullanma tarihini " +
                 "ve herhangi 3 haneli CVV'yi kullanabilirsiniz. 4000 0000 0000 0002 kartı \"yetersiz bakiye\" ile reddedilir.", 66);
-            demoNotu.Appearance.ForeColor = Color.FromArgb(110, 116, 130);
+            demoNotu.Appearance.ForeColor = Tema.SolukYazi;
 
             var odeButonu = duzen.GenisSatir(AnaButon($"{tutar:c2}  Öde"), 50);
             var bekleme = duzen.GenisSatir(new MarqueeProgressBarControl { Visible = false }, 14);
@@ -655,10 +655,10 @@ namespace SinemaBiletSistemi.UI.Forms
             var ust = new Panel { Dock = DockStyle.Top, Height = 78, BackColor = Color.Transparent };
             var lblBaslik = new LabelControl { Text = baslikMetni, AutoSizeMode = LabelAutoSizeMode.None, Location = new Point(0, 2), Size = new Size(1400, 42) };
             lblBaslik.Appearance.Font = new Font("Segoe UI Semibold", 20f);
-            lblBaslik.Appearance.ForeColor = Color.FromArgb(30, 32, 44);
+            lblBaslik.Appearance.ForeColor = Tema.Yazi;
             var lblAciklama = new LabelControl { Text = aciklama, AutoSizeMode = LabelAutoSizeMode.None, Location = new Point(2, 46), Size = new Size(1400, 24) };
             lblAciklama.Appearance.Font = new Font("Segoe UI", 10.5f);
-            lblAciklama.Appearance.ForeColor = Color.FromArgb(110, 116, 130);
+            lblAciklama.Appearance.ForeColor = Tema.SolukYazi;
             ust.Controls.Add(lblBaslik);
             ust.Controls.Add(lblAciklama);
 
@@ -692,7 +692,7 @@ namespace SinemaBiletSistemi.UI.Forms
         {
             var etiket = new LabelControl { Text = metin, Dock = DockStyle.Top, AutoSizeMode = LabelAutoSizeMode.None, Height = 34 };
             etiket.Appearance.Font = new Font("Segoe UI Semibold", 12.5f);
-            etiket.Appearance.ForeColor = Color.FromArgb(50, 54, 70);
+            etiket.Appearance.ForeColor = Tema.Yazi;
             etiket.Appearance.TextOptions.VAlignment = VertAlignment.Bottom;
             return etiket;
         }
@@ -701,7 +701,7 @@ namespace SinemaBiletSistemi.UI.Forms
         {
             var etiket = new LabelControl { Text = metin, AutoSizeMode = LabelAutoSizeMode.Vertical, Width = 900 };
             etiket.Appearance.Font = new Font("Segoe UI", 10f);
-            etiket.Appearance.ForeColor = Color.FromArgb(110, 116, 130);
+            etiket.Appearance.ForeColor = Tema.SolukYazi;
             etiket.Appearance.TextOptions.WordWrap = WordWrap.Wrap;
             return etiket;
         }
@@ -807,7 +807,7 @@ namespace SinemaBiletSistemi.UI.Forms
                 using (var ikonFont = new Font("Segoe UI", 15f, FontStyle.Bold))
                     g.DrawString("▶", ikonFont, beyaz, daire, new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center });
                 using (var ad = new Font("Segoe UI Semibold", 15f))
-                    g.DrawString("Sinema Bilet Sistemi", ad, beyaz, 84, r.Height / 2f - 22);
+                    g.DrawString(Marka.Ad, ad, beyaz, 84, r.Height / 2f - 22);
                 using (var alt = new Font("Segoe UI", 9.5f))
                     g.DrawString("Online bilet  ·  Müşteri ekranı", alt, soluk, 86, r.Height / 2f + 4);
 

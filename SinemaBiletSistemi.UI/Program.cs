@@ -5,6 +5,7 @@ using DevExpress.XtraEditors;
 using SinemaBiletSistemi.Business;
 using SinemaBiletSistemi.Business.Ayarlar;
 using SinemaBiletSistemi.UI.Forms;
+using SinemaBiletSistemi.UI.Helpers;
 
 namespace SinemaBiletSistemi.UI
 {
@@ -26,7 +27,8 @@ namespace SinemaBiletSistemi.UI
             ApplicationConfiguration.Initialize();
 
             // DevExpress görünüm ayarları: modern "WXI" teması
-            UserLookAndFeel.Default.SetSkinStyle(SkinStyle.WXI);
+            // Varsayılan görünüm: koyu tema (WXI – Darkness paleti). Görünüm menüsünden değiştirilebilir.
+            UserLookAndFeel.Default.SetSkinStyle("WXI", "Darkness");
             WindowsFormsSettings.DefaultFont = new Font("Segoe UI", 9.5f);
 
             // Ayarlar (veritabanı yolu, yapay zekâ API anahtarı) appsettings.json dosyasından okunur
@@ -40,7 +42,7 @@ namespace SinemaBiletSistemi.UI
             {
                 XtraMessageBox.Show(
                     "Veritabanı hazırlanırken bir hata oluştu, uygulama başlatılamıyor:\n\n" + ex.Message,
-                    "Sinema Bilet Sistemi", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    Marka.Ad, MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
             }
 
@@ -81,7 +83,7 @@ namespace SinemaBiletSistemi.UI
                 // Beklenmeyen bir hata olursa uygulama sessizce kapanmasın, kullanıcıya bilgi verilsin
                 XtraMessageBox.Show(
                     "Beklenmeyen bir hata oluştu:\n\n" + ex.Message,
-                    "Sinema Bilet Sistemi", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    Marka.Ad, MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
     }

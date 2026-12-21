@@ -1,4 +1,6 @@
 using System.Drawing.Drawing2D;
+using DevExpress.LookAndFeel;
+using DevExpress.Utils.Frames;
 using SinemaBiletSistemi.Entities;
 
 namespace SinemaBiletSistemi.UI.Helpers
@@ -13,6 +15,27 @@ namespace SinemaBiletSistemi.UI.Helpers
         public static readonly Color VurguKoyu = Color.FromArgb(150, 22, 48);
         public static readonly Color Gece = Color.FromArgb(24, 22, 48);
         public static readonly Color Mor = Color.FromArgb(86, 44, 140);
+
+        // ---------------- Açık / koyu temaya göre değişen renkler ----------------
+        // Seçili DevExpress teması koyuysa (varsayılan: WXI "Darkness") koyu renkler kullanılır.
+        // Görünüm menüsünden açık bir tema seçilirse çizimler kendiliğinden açık renklere döner.
+
+        public static bool Koyu
+        {
+            get
+            {
+                try { return FrameHelper.IsDarkSkin(UserLookAndFeel.Default); }
+                catch { return true; }
+            }
+        }
+
+        public static Color SayfaZemini => Koyu ? Color.FromArgb(28, 29, 38) : Color.FromArgb(244, 245, 250);
+        public static Color KartZemini => Koyu ? Color.FromArgb(40, 42, 54) : Color.White;
+        public static Color KartKenari => Koyu ? Color.FromArgb(62, 65, 80) : Color.FromArgb(225, 228, 235);
+        public static Color Yazi => Koyu ? Color.FromArgb(236, 238, 245) : Color.FromArgb(32, 36, 46);
+        public static Color SolukYazi => Koyu ? Color.FromArgb(160, 166, 182) : Color.FromArgb(110, 117, 130);
+        public static Color RozetZemini => Koyu ? Color.FromArgb(46, 62, 92) : Color.FromArgb(232, 240, 252);
+        public static Color RozetYazisi => Koyu ? Color.FromArgb(150, 190, 255) : Color.FromArgb(36, 100, 200);
 
         /// <summary>Saate göre selamlama: Günaydın / İyi günler / İyi akşamlar / İyi geceler.</summary>
         public static string Selamlama()
@@ -66,10 +89,10 @@ namespace SinemaBiletSistemi.UI.Helpers
             var eskiKirpma = g.Clip;
             g.SetClip(sekil, CombineMode.Intersect);
 
+            // Türe göre renkli soyut afiş
             using (var zemin = new LinearGradientBrush(r, ust, alt, 70f))
                 g.FillRectangle(zemin, r);
 
-            // Dekoratif ışık halkaları
             using (var isik = new SolidBrush(Color.FromArgb(38, 255, 255, 255)))
             {
                 g.FillEllipse(isik, r.Right - r.Width * 0.75f, r.Top - r.Width * 0.35f, r.Width * 1.1f, r.Width * 1.1f);
@@ -77,12 +100,10 @@ namespace SinemaBiletSistemi.UI.Helpers
             }
 
             // Film şeridi delikleri (sol kenar)
-            using (var delik = new SolidBrush(Color.FromArgb(55, 0, 0, 0)))
-            {
-                float d = 5 * olcek;
-                for (float y = r.Top + 8 * olcek; y < r.Bottom - d; y += d * 2.4f)
-                    g.FillRectangle(delik, r.Left + 4 * olcek, y, d, d * 1.3f);
-            }
+            using var delik = new SolidBrush(Color.FromArgb(55, 0, 0, 0));
+            float d = 5 * olcek;
+            for (float y = r.Top + 8 * olcek; y < r.Bottom - d; y += d * 2.4f)
+                g.FillRectangle(delik, r.Left + 4 * olcek, y, d, d * 1.3f);
 
             // Yazının okunması için alttan koyulaşan gölge
             var altBolge = new RectangleF(r.Left, r.Top + r.Height * 0.45f, r.Width, r.Height * 0.55f + 1);

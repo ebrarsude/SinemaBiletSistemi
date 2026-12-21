@@ -63,7 +63,7 @@ namespace SinemaBiletSistemi.UI
 
             SuspendLayout();
 
-            Text = "Sinema Bilet Sistemi";
+            Text = $"{Marka.Ad} – {Marka.Slogan}";
             Size = new Size(1360, 840);
             MinimumSize = new Size(1100, 700);
             StartPosition = FormStartPosition.CenterScreen;
@@ -334,8 +334,8 @@ namespace SinemaBiletSistemi.UI
                     gezinmeMenusu.SelectedElement = eleman;
 
                 Text = modul == AnaSayfa
-                    ? "Sinema Bilet Sistemi"
-                    : $"Sinema Bilet Sistemi — {modul.Baslik}";
+                    ? Marka.Ad
+                    : $"{Marka.Ad} — {modul.Baslik}";
                 durumYazisi.Caption = $"Açık modül: {modul.Baslik}";
             }
             catch (Exception ex)
@@ -384,7 +384,7 @@ namespace SinemaBiletSistemi.UI
         private void HakkindaGoster()
         {
             Mesaj.Bilgi(
-                "Sinema Bilet Satış ve Koltuk Takip Sistemi\n\n" +
+                $"{Marka.Ad} {Marka.Surum} – {Marka.Slogan}\n\n" +
                 "Nesne Tabanlı Programlama – Dönem Projesi\n" +
                 "Geliştiren: Ebrar Sude Yıldırım (250541104)\n\n" +
                 "Teknolojiler:\n" +

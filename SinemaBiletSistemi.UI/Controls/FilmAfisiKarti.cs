@@ -63,14 +63,14 @@ namespace SinemaBiletSistemi.UI.Controls
 
             // Gölge
             using (var golgeYolu = Tema.Yuvarlak(new RectangleF(kart.X + 1, kart.Y + 3, kart.Width, kart.Height), 12))
-            using (var golge = new SolidBrush(Color.FromArgb(uzerinde ? 46 : 22, 0, 0, 0)))
+            using (var golge = new SolidBrush(Color.FromArgb(uzerinde ? (Tema.Koyu ? 90 : 46) : (Tema.Koyu ? 50 : 22), 0, 0, 0)))
                 g.FillPath(golge, golgeYolu);
 
             using (var kartYolu = Tema.Yuvarlak(kart, 12))
             {
-                using var beyaz = new SolidBrush(Color.White);
-                g.FillPath(beyaz, kartYolu);
-                using var kenar = new Pen(uzerinde ? Tema.Vurgu : Color.FromArgb(226, 228, 236), uzerinde ? 2f : 1f);
+                using var zemin = new SolidBrush(Tema.KartZemini);
+                g.FillPath(zemin, kartYolu);
+                using var kenar = new Pen(uzerinde ? Tema.Vurgu : Tema.KartKenari, uzerinde ? 2f : 1f);
                 g.DrawPath(kenar, kartYolu);
             }
 
@@ -86,8 +86,8 @@ namespace SinemaBiletSistemi.UI.Controls
 
             using var turFont = new Font("Segoe UI Semibold", 9f);
             using var bilgiFont = new Font("Segoe UI", 8.5f);
-            using var koyu = new SolidBrush(Color.FromArgb(40, 44, 56));
-            using var gri = new SolidBrush(Color.FromArgb(120, 126, 140));
+            using var koyu = new SolidBrush(Tema.Yazi);
+            using var gri = new SolidBrush(Tema.SolukYazi);
 
             g.DrawString($"{Film.TurAdi}  ·  {Film.SureMetni}", turFont, koyu, new RectangleF(x, y, genislik, 18), tekSatir);
             y += 22;
@@ -100,9 +100,9 @@ namespace SinemaBiletSistemi.UI.Controls
                 var boyut = g.MeasureString(saat, rozetFont);
                 var rozet = new RectangleF(x, y, boyut.Width + 12, 20);
                 using (var rozetYolu = Tema.Yuvarlak(rozet, 10))
-                using (var rozetFirca = new SolidBrush(uzerinde ? Tema.Vurgu : Color.FromArgb(232, 240, 252)))
+                using (var rozetFirca = new SolidBrush(uzerinde ? Tema.Vurgu : Tema.RozetZemini))
                     g.FillPath(rozetFirca, rozetYolu);
-                using (var rozetYazi = new SolidBrush(uzerinde ? Color.White : Color.FromArgb(36, 100, 200)))
+                using (var rozetYazi = new SolidBrush(uzerinde ? Color.White : Tema.RozetYazisi))
                     g.DrawString(saat, rozetFont, rozetYazi, rozet.X + 6, rozet.Y + 2);
 
                 g.DrawString($"bugün {Film.BugunkuSeans} seans", bilgiFont, gri,

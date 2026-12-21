@@ -21,6 +21,7 @@ namespace SinemaBiletSistemi.Business
             using var db = new SinemaDbContext();
             db.Database.EnsureCreated();
             EksikTablolariOlustur(db);
+            EksikSutunlariEkle(db);
             OrnekVeriOlusturucu.Olustur(db);
             KullaniciServisi.VarsayilanKullanicilariOlustur(db);
 
@@ -61,6 +62,37 @@ namespace SinemaBiletSistemi.Business
                                         && komut.Contains($" ON {tabloAdi}", StringComparison.OrdinalIgnoreCase);
                     if (tabloKomutu || indeksKomutu)
                         db.Database.ExecuteSqlRaw(komut);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Yeni sürümde mevcut bir tabloya eklenen boş bırakılabilir sütunları
+        /// eski veritabanına ALTER TABLE ile ekler. Veriler korunur.
+        /// </summary>
+        private static void EksikSutunlariEkle(SinemaDbContext db)
+        {
+            foreach (var tip in db.Model.GetEntityTypes())
+            {
+                string? tablo = tip.GetTableName();
+                if (tablo == null)
+                    continue;
+
+                var mevcutSutunlar = db.Database
+                    .SqlQueryRaw<string>($"SELECT name AS \"Value\" FROM pragma_table_info('{tablo}')")
+                    .ToList()
+                    .ToHashSet(StringComparer.OrdinalIgnoreCase);
+                if (mevcutSutunlar.Count == 0)
+                    continue;
+
+                var tabloKimligi = Microsoft.EntityFrameworkCore.Metadata.StoreObjectIdentifier.Table(tablo, null);
+                foreach (var ozellik in tip.GetProperties())
+                {
+                    string? sutun = ozellik.GetColumnName(tabloKimligi);
+                    if (sutun == null || mevcutSutunlar.Contains(sutun) || !ozellik.IsNullable)
+                        continue;
+                    string tur = ozellik.GetColumnType();
+                    db.Database.ExecuteSqlRaw($"ALTER TABLE \"{tablo}\" ADD COLUMN \"{sutun}\" {tur} NULL");
                 }
             }
         }

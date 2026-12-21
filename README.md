@@ -1,12 +1,13 @@
-# 🎬 Sinema Bilet Satış ve Koltuk Takip Sistemi
+# 🎬 SinePerde
 
-Sinema salonları için film, seans, salon ve koltuk yönetimi yapan; bilet satışını görsel bir koltuk haritası üzerinden gerçekleştiren bir **Windows Forms masaüstü uygulamasıdır**. Uygulamada yapay zekâ destekli bir film öneri asistanı da bulunur.
+**Sinema bilet satış ve koltuk takip otomasyonu.** SinePerde; sinema salonları için film, seans, salon ve koltuk yönetimi yapan; bilet satışını görsel bir koltuk haritası üzerinden gerçekleştiren bir **Windows Forms masaüstü uygulamasıdır**. Uygulamada yapay zekâ destekli bir film öneri asistanı da bulunur.
 
 | | |
 |---|---|
 | **Ders** | Nesne Tabanlı Programlama (2. Sınıf) — Dönem Projesi |
 | **Proje türü** | Bireysel |
 | **Geliştiren** | Ebrar Sude Yıldırım — 250541104 |
+| **Uygulama adı** | SinePerde |
 | **Durum** | ✅ Tamamlandı |
 
 ---
@@ -25,6 +26,10 @@ Uygulama bir sinema işletmesinin günlük ihtiyaçlarını karşılar:
 ---
 
 ## ✨ Özellikler
+
+### 🌙 Görünüm
+- Varsayılan olarak **koyu tema** (DevExpress WXI – Darkness); Görünüm menüsünden açık temalara geçilebilir, özel çizimler (kartlar, afişler, kiosk) seçilen temaya kendiliğinden uyum sağlar
+- Film afişleri fotoğraf kullanılmadan, filmin türüne göre renklendirilmiş **kodla çizilen kartlar** olarak gösterilir (puan, yaş rozeti, film adı)
 
 ### 🔐 Giriş Ekranı ve Yetkilendirme
 - Uygulama sinema temalı bir **giriş ekranı** ile açılır (kullanıcı adı + şifre)

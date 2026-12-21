@@ -67,12 +67,12 @@ namespace SinemaBiletSistemi.UI.Modules
                 Dock = DockStyle.Fill,
                 ReadOnly = true,
                 BorderStyle = BorderStyle.None,
-                BackColor = Color.White,
+                BackColor = Tema.KartZemini,
                 Font = new Font("Segoe UI", 10.5f),
                 DetectUrls = false
             };
             var sohbetCercevesi = new PanelControl { Dock = DockStyle.Fill, Padding = new Padding(12) };
-            sohbetCercevesi.Appearance.BackColor = Color.White;
+            sohbetCercevesi.Appearance.BackColor = Tema.KartZemini;
             sohbetCercevesi.Appearance.Options.UseBackColor = true;
             sohbetCercevesi.Controls.Add(sohbet);
 
@@ -189,7 +189,7 @@ namespace SinemaBiletSistemi.UI.Modules
             sohbet.SelectionFont = new Font("Segoe UI Semibold", 10.5f);
             sohbet.AppendText($"{kimden}  ({DateTime.Now:HH:mm})" + Environment.NewLine);
 
-            sohbet.SelectionColor = Color.FromArgb(40, 44, 52);
+            sohbet.SelectionColor = Tema.Yazi;
             sohbet.SelectionFont = new Font("Segoe UI", 10.5f);
             sohbet.AppendText(metin.Replace("\r\n", "\n").Replace("\n", Environment.NewLine) + Environment.NewLine);
 

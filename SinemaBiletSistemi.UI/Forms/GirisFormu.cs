@@ -47,7 +47,7 @@ namespace SinemaBiletSistemi.UI.Forms
 
         public GirisFormu()
         {
-            Text = "Sinema Bilet Sistemi – Giriş";
+            Text = $"{Marka.Ad} – Giriş";
             FormBorderStyle = FormBorderStyle.None;
             StartPosition = FormStartPosition.CenterScreen;
             ClientSize = new Size(900, 600);
@@ -55,7 +55,7 @@ namespace SinemaBiletSistemi.UI.Forms
             ShowInTaskbar = true;
             KeyPreview = true;
             IconOptions.SvgImage = Ikonlar.Getir(Ikonlar.Film);
-            Appearance.BackColor = Color.White;
+            Appearance.BackColor = Tema.KartZemini;
             Appearance.Options.UseBackColor = true;
 
             // ---------------- Sol: afiş ----------------
@@ -65,7 +65,7 @@ namespace SinemaBiletSistemi.UI.Forms
 
             // ---------------- Sağ: giriş alanı ----------------
             var sag = new PanelControl { Dock = DockStyle.Fill, BorderStyle = BorderStyles.NoBorder };
-            sag.Appearance.BackColor = Color.White;
+            sag.Appearance.BackColor = Tema.KartZemini;
             sag.Appearance.Options.UseBackColor = true;
             sag.MouseDown += PencereyiSurukle;
 
@@ -93,13 +93,13 @@ namespace SinemaBiletSistemi.UI.Forms
 
             int y = 84;
 
-            var lblBaslik = Etiket($"{Tema.Selamlama()}!", new Font("Segoe UI Semibold", 24f), Color.FromArgb(30, 32, 44), sol, y, genislik, 48);
+            var lblBaslik = Etiket($"{Tema.Selamlama()}!", new Font("Segoe UI Semibold", 24f), Tema.Yazi, sol, y, genislik, 48);
             y += 50;
-            var lblAlt = Etiket("Sinema Bilet Sistemi'ne hoş geldiniz.\nDevam etmek için hesabınızla giriş yapın.",
+            var lblAlt = Etiket($"{Marka.Ad}'ye hoş geldiniz.\nDevam etmek için giriş yapın ya da müşteri olarak bilet alın.",
                 new Font("Segoe UI", 10.5f), Color.FromArgb(120, 125, 140), sol, y, genislik, 44);
             y += 64;
 
-            var lblKullanici = Etiket("Kullanıcı adı", new Font("Segoe UI Semibold", 9.5f), Color.FromArgb(70, 75, 90), sol, y, genislik, 20);
+            var lblKullanici = Etiket("Kullanıcı adı", new Font("Segoe UI Semibold", 9.5f), Tema.SolukYazi, sol, y, genislik, 20);
             y += 24;
             txtKullanici = new TextEdit { Location = new Point(sol, y), Size = new Size(genislik, 42) };
             GirisKutusuHazirla(txtKullanici.Properties, "Kullanıcı adınızı yazın");
@@ -108,7 +108,7 @@ namespace SinemaBiletSistemi.UI.Forms
             txtKullanici.Properties.MaxLength = 30;
             y += 56;
 
-            var lblSifre = Etiket("Şifre", new Font("Segoe UI Semibold", 9.5f), Color.FromArgb(70, 75, 90), sol, y, genislik, 20);
+            var lblSifre = Etiket("Şifre", new Font("Segoe UI Semibold", 9.5f), Tema.SolukYazi, sol, y, genislik, 20);
 
             // Caps Lock uyarısı "Şifre" etiketinin sağında görünür
             lblCapsLock = Etiket("⚠  Caps Lock açık", new Font("Segoe UI Semibold", 9f), Color.FromArgb(205, 120, 20), sol + genislik - 160, y, 160, 20);
@@ -135,7 +135,7 @@ namespace SinemaBiletSistemi.UI.Forms
                 Location = new Point(sol - 2, y),
                 Size = new Size(150, 24),
             };
-            chkHatirla.Properties.Appearance.ForeColor = Color.FromArgb(90, 95, 110);
+            chkHatirla.Properties.Appearance.ForeColor = Tema.SolukYazi;
 
             var sifremiUnuttum = new HyperlinkLabelControl
             {
@@ -183,7 +183,7 @@ namespace SinemaBiletSistemi.UI.Forms
                 Cursor = Cursors.Hand
             };
             btnMusteri.Appearance.Font = new Font("Segoe UI Semibold", 10.5f);
-            btnMusteri.Appearance.ForeColor = Vurgu;
+            btnMusteri.Appearance.ForeColor = Tema.Koyu ? Color.FromArgb(255, 120, 140) : Vurgu;
             btnMusteri.Appearance.Options.UseFont = true;
             btnMusteri.Appearance.Options.UseForeColor = true;
             btnMusteri.Click += (_, _) =>
@@ -289,7 +289,7 @@ namespace SinemaBiletSistemi.UI.Forms
         {
             base.OnPaint(e);
             // İnce dış çerçeve
-            using var kalem = new Pen(Color.FromArgb(210, 212, 220));
+            using var kalem = new Pen(Tema.KartKenari);
             e.Graphics.DrawRectangle(kalem, 0, 0, ClientSize.Width - 1, ClientSize.Height - 1);
         }
 
