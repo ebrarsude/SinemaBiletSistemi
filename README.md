@@ -277,13 +277,29 @@ Betik projeyi .NET gerektirmeyecek şekilde yayımlar ve `kurulum\cikti\SinePerd
 
 ## 📸 Ekran Görüntüleri
 
-| Açılış Ekranı | Ana Sayfa (Yönetici) |
-|---|---|
-| ![Açılış ekranı](docs/acilis-ekrani.jpg) | ![Ana sayfa](docs/ana-sayfa.jpg) |
+### Personel tarafı
 
-| Müşteri: Koltuk Seçimi ve Film Asistanı | Müşteri: Yetersiz Bakiye |
+| Açılış Ekranı | Giriş Ekranı |
 |---|---|
-| ![Koltuk seçimi ve yapay zekâ asistanı](docs/koltuk-secimi-ve-asistan.jpg) | ![Yetersiz bakiye penceresi](docs/yetersiz-bakiye.jpg) |
+| ![Açılış ekranı](docs/acilis-ekrani.jpg) | ![Giriş ekranı](docs/giris-ekrani.jpg) |
+
+| Ana Sayfa (Yönetici) |
+|---|
+| ![Ana sayfa](docs/ana-sayfa.jpg) |
+
+### Müşteri tarafı (online bilet)
+
+| Film Bilgisi ve Seans Seçimi | Koltuk ve Bilet Türü Seçimi |
+|---|---|
+| ![Seans seçimi](docs/seans-secimi.jpg) | ![Koltuk seçimi](docs/koltuk-secimi.jpg) |
+
+| Koltuk Seçimi ve Film Asistanı | Ödeme Reddi: Yetersiz Bakiye |
+|---|---|
+| ![Koltuk seçimi ve yapay zekâ asistanı](docs/koltuk-asistan.jpg) | ![Yetersiz bakiye penceresi](docs/yetersiz-bakiye.jpg) |
+
+| Ödeme Sonrası Biletler |
+|---|
+| ![Barkodlu biletler](docs/bilet-gorseli.jpg) |
 
 ---
 
