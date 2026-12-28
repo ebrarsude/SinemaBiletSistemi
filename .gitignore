@@ -111,3 +111,9 @@ $RECYCLE.BIN/
 
 # Yerel film afişleri (telif hakkı sahiplerine aittir, repoya gönderilmez)
 /Afisler/
+
+## ------------------------------------------------------------
+## Kurulum dosyası üretimi (büyük dosyalar repoya konmaz; .exe GitHub Releases'e yüklenir)
+## ------------------------------------------------------------
+kurulum/yayin/
+kurulum/cikti/

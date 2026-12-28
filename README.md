@@ -238,6 +238,16 @@ Bağımlılık yönü: **UI → Business → DataAccess → Entities**. Arayüz 
 
    > ⚠️ `appsettings.json` dosyası `.gitignore` ile repo dışında tutulur; API anahtarı hiçbir zaman GitHub'a yüklenmez. Anahtar girilmezse asistan çevrimdışı motorla çalışmaya devam eder.
 
+### Kurulum dosyası (SinePerde_Kurulum.exe)
+
+Visual Studio kurmadan programı yüklemek için kurulum dosyası kullanılır. Hazır kurulum dosyası repodaki **Releases** bölümünden indirilebilir. Kendiniz üretmek için [Inno Setup 6](https://jrsoftware.org/isdl.php) kurulu olmalı; ardından proje klasöründe şunu çalıştırın:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File kurulum\kurulum-olustur.ps1
+```
+
+Betik projeyi .NET gerektirmeyecek şekilde yayımlar ve `kurulum\cikti\SinePerde_Kurulum.exe` dosyasını üretir. Program yönetici izni istemeden kullanıcının kendi klasörüne kurulur.
+
 **Veritabanını sıfırlamak için:** Uygulama kapalıyken `SinemaBiletSistemi.UI\bin\Debug\net10.0-windows\sinema.db` dosyasını silin; bir sonraki açılışta yeniden oluşturulur.
 
 ---
@@ -293,6 +303,14 @@ Bağımlılık yönü: **UI → Business → DataAccess → Entities**. Arayüz 
 | Yapay zekâ entegrasyonu | ✅ |
 | GitHub: düzenli commit geçmişi ve README | ✅ |
 | Gizli bilgilerin `.gitignore` ile hariç tutulması | ✅ |
+| Kurulum (setup .exe) dosyası | ✅ `kurulum/` |
+| Proje raporu | ✅ [`Rapor/NTP-Rapor-SinePerde.pdf`](Rapor/NTP-Rapor-SinePerde.pdf) |
+
+---
+
+## 📑 Proje Raporu
+
+Dönem projesi raporu (UML diyagramları, ER diyagramı, form tasarımları ve kurulum adımlarıyla birlikte): [Rapor/NTP-Rapor-SinePerde.pdf](Rapor/NTP-Rapor-SinePerde.pdf)
 
 ---
 
