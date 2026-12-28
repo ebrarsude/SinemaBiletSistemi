@@ -117,3 +117,6 @@ $RECYCLE.BIN/
 ## ------------------------------------------------------------
 kurulum/yayin/
 kurulum/cikti/
+
+## Rapor: GitHub'da yalnızca PDF tutulur
+Rapor/*.docx
