@@ -240,7 +240,11 @@ Bağımlılık yönü: **UI → Business → DataAccess → Entities**. Arayüz 
 
 ### Kurulum dosyası (SinePerde_Kurulum.exe)
 
-Visual Studio kurmadan programı yüklemek için kurulum dosyası kullanılır. Hazır kurulum dosyası repodaki **Releases** bölümünden indirilebilir. Kendiniz üretmek için [Inno Setup 6](https://jrsoftware.org/isdl.php) kurulu olmalı; ardından proje klasöründe şunu çalıştırın:
+Visual Studio kurmadan programı yüklemek için kurulum dosyası kullanılır.
+
+**⬇️ İndir:** [SinePerde_Kurulum.exe – Releases v1.0](https://github.com/ebrarsude/SinemaBiletSistemi/releases/tag/v1.0) (bilgisayarda [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) yüklü olmalıdır)
+
+Kendiniz üretmek için [Inno Setup 6](https://jrsoftware.org/isdl.php) kurulu olmalı; ardından proje klasöründe şunu çalıştırın:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File kurulum\kurulum-olustur.ps1
@@ -319,7 +323,7 @@ Betik projeyi .NET gerektirmeyecek şekilde yayımlar ve `kurulum\cikti\SinePerd
 | Yapay zekâ entegrasyonu | ✅ |
 | GitHub: düzenli commit geçmişi ve README | ✅ |
 | Gizli bilgilerin `.gitignore` ile hariç tutulması | ✅ |
-| Kurulum (setup .exe) dosyası | ✅ `kurulum/` |
+| Kurulum (setup .exe) dosyası | ✅ [Releases v1.0](https://github.com/ebrarsude/SinemaBiletSistemi/releases/tag/v1.0) |
 | Proje raporu | ✅ [`Rapor/NTP-Rapor-SinePerde.pdf`](Rapor/NTP-Rapor-SinePerde.pdf) |
 
 ---
