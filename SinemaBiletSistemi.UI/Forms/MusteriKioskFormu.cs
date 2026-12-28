@@ -149,7 +149,7 @@ namespace SinemaBiletSistemi.UI.Forms
                 ? ""
                 : "   Kampanyalar: " + string.Join("  ·  ", bugunkuKampanyalar.Select(k => k.KosulMetni));
             var sayfa = Sayfa("Hangi filmi izlemek istersiniz?",
-                $"Önümüzdeki {GosterilecekGunSayisi} gün içinde vizyonda {filmler.Count} film var. Bir afişe tıklayın.{kampanyaMetni}");
+                $"Vizyonda {filmler.Count} film var. Bir afişe tıklayın.{kampanyaMetni}");
 
             var afisler = new FlowLayoutPanel
             {

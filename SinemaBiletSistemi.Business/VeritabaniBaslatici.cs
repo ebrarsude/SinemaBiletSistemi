@@ -23,6 +23,7 @@ namespace SinemaBiletSistemi.Business
             EksikTablolariOlustur(db);
             EksikSutunlariEkle(db);
             OrnekVeriOlusturucu.Olustur(db);
+            SeansPlaniYenileyici.Uygula(db);   // seanslar tükenmesin: önümüzdeki 14 gün hep dolu
             OrnekFilmBilgileri.Uygula(db);
             YerelAfisler.Yukle(db, Path.Combine(AppContext.BaseDirectory, "Afisler"));
             KullaniciServisi.VarsayilanKullanicilariOlustur(db);
