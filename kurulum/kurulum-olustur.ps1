@@ -1,15 +1,21 @@
 ﻿# SinePerde kurulum dosyasını (SinePerde_Kurulum.exe) oluşturur.
 # Kullanım (proje klasöründe):  powershell -ExecutionPolicy Bypass -File kurulum\kurulum-olustur.ps1
+# Az internetle (hafif kurulum):   powershell -ExecutionPolicy Bypass -File kurulum\kurulum-olustur.ps1 -Hafif
+#   Hafif kurulumda .NET kurulum dosyasına gömülmez; kurulan bilgisayarda .NET 10 Desktop Runtime yüklü olmalıdır.
 # Gerekenler: .NET 10 SDK (Visual Studio ile gelir) ve Inno Setup 6 (https://jrsoftware.org/isdl.php)
+
+param([switch]$Hafif)
 
 $ErrorActionPreference = "Stop"
 $kok = Split-Path $PSScriptRoot -Parent
 Set-Location $kok
 
-Write-Host "1/2  Proje yayımlanıyor (Release, win-x64, self-contained)..." -ForegroundColor Cyan
+$bagimsiz = if ($Hafif) { "false" } else { "true" }
+$tur = if ($Hafif) { "hafif: .NET gömülmez" } else { "self-contained" }
+Write-Host "1/2  Proje yayımlanıyor (Release, win-x64, $tur)..." -ForegroundColor Cyan
 $yayin = Join-Path $PSScriptRoot "yayin"
 if (Test-Path $yayin) { Remove-Item $yayin -Recurse -Force }
-dotnet publish "SinemaBiletSistemi.UI\SinemaBiletSistemi.UI.csproj" -c Release -r win-x64 --self-contained true -o $yayin
+dotnet publish "SinemaBiletSistemi.UI\SinemaBiletSistemi.UI.csproj" -c Release -r win-x64 --self-contained $bagimsiz -o $yayin
 if ($LASTEXITCODE -ne 0) { throw "Yayımlama başarısız oldu." }
 
 Write-Host "2/2  Kurulum dosyası derleniyor (Inno Setup)..." -ForegroundColor Cyan
